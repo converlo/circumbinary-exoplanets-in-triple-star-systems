@@ -35,4 +35,3 @@ def Delta_e(system, trajectory):
     e_p = trajectory.e[:, 2, 0]
     Delta_e = np.max(e_p) - np.min(e_p)
     return Delta_e
-

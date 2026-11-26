@@ -210,6 +210,7 @@ class Trajectory:
     v: np.ndarray
     e: np.ndarray
     a: np.ndarray
+    megno: float
 
 
 @dataclass(frozen=True)

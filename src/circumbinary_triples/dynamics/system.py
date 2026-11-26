@@ -37,6 +37,7 @@ def build_system(system):
     )
 
     sim.move_to_com()
+    sim.init_megno()
     return sim
 
 
@@ -69,6 +70,8 @@ def trajectory(sim, n_orbits=10, res_orbits=100):
             e[k, j, 0] = sim.particles[j].e
             a[k, j, 0] = sim.particles[j].a
 
-    return Trajectory(t=t_real, pos=pos, v=v, e=e, a=a)
+    megno = sim.megno()
+
+    return Trajectory(t=t_real, pos=pos, v=v, e=e, a=a, megno=megno)
 
 
