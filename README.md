@@ -4,7 +4,7 @@ Stabilité dynamique et habitabilité de planètes circumbinaires dans les syst�
 stellaires triples hiérarchiques.
 
 Projet de recherche mené à l'IPAG (Grenoble), équipe Odyssey, projet Stellar-MADE,
-sous la direction de Mario Sucerquia, Romain Grane et Nicolás Cuello.
+sous la direction de Mario Sucerquia et Nicolás Cuello.
 
 ## Objectif
 
