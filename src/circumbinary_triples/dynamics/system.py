@@ -48,10 +48,10 @@ def sim_parameters(sim, integrator="whfast"):
     return sim
 
 
-def trajectory(sim, n_orbits=10, res_orbits=100):
+def trajectory(sim, n_orbits=10, resolution_t=100):
     p = sim.particles[2]
 
-    times = np.linspace(sim.t, sim.t + n_orbits*p.P, res_orbits)
+    times = np.linspace(sim.t, sim.t + n_orbits*p.P, resolution_t)
     pos = np.zeros((len(times), sim.N, 3))
     v = np.zeros((len(times), sim.N, 3))
     e = np.zeros((len(times), sim.N, 1))
