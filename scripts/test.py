@@ -2,6 +2,8 @@ import warnings
 import numpy as np
 import circumbinary_triples as ct
 import matplotlib.pyplot as plt
+from datetime import datetime
+from pathlib import Path
 
 name = "WDS08403+1921"
 system = ct.SystemConfig(
@@ -11,7 +13,7 @@ system = ct.SystemConfig(
     ),
     planet=ct.PlanetConfig(
         m_p=1e-6, R_p=0.1,
-        albedo=0.30, greenhouse_factor=1.13,
+        albedo=0.30, greenhouse_factor=1,
         orbit=ct.OrbitConfig(a=1.5, e=0.0, i=0.0),
     ),
     companion=ct.CompanionConfig(
@@ -21,10 +23,10 @@ system = ct.SystemConfig(
 ) 
  
 # --- Réglages du balayage ---------------------------------------------------
-A_MIN, A_MAX, N_POINTS = system.binary.orbit.a*3, system.companion.orbit.a, 20     # a_p (AU)
+A_MIN, A_MAX, N_POINTS = 1.5, 6, 30     # a_p (AU)
 N_orbits = 1000                              # périodes planétaires intégrées
 Resolution_t = 20000                           # instantanés par intégration
-N_real = 5                                 # réalisations de phases par a_p
+N_real = 10                                 # réalisations de phases par a_p
 # -----------------------------------------------------------------------------
 
 
@@ -49,7 +51,7 @@ observables = {
 axis = ct.SweepAxis.lin("planet.orbit.a", A_MIN, A_MAX, N_POINTS)
 
 results = ct.sweep(system, axis, simulate=simulate, observables=observables,
-                   n_realizations=N_real, seed=12345)
+                   n_realizations=N_real, seed=54321)
 
 
 grid = np.array(axis.values)                 # (n_points)
@@ -119,6 +121,8 @@ t = results.array("t")[:, 0, :]
 
 
 colors = plt.cm.tab20(np.linspace(0, 1, len(grid)))
+
+
 
 
 # --- 1. Fraction stable -------------------------------------------------------
@@ -194,6 +198,36 @@ ax_MEGNO.axhline(2, color="black", linestyle="--", linewidth=1.5, label=r"$\lang
 ax_MEGNO.legend(bbox_to_anchor=(1.02, 1), loc="upper left", borderaxespad=0)
 ax_MEGNO.set_xlabel("a_p initial (AU)")
 ax_MEGNO.set_ylabel("MEGNO <Y>")
+
+
+# ----- Legend and save -------
+info = "\n".join([
+    f"system : {name}",
+    "no greenhouse effect",
+    rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits}",
+    rf"$N_t$ = {Resolution_t}",
+    rf"$N_{{\mathrm{{realizations}}}}$ = {N_real}",
+    rf"random phase seed = 54321"
+])
+
+for i in (fig_Delta_a_p, fig_Delta_e_p, fig_a, fig_e, fig_s, fig_MEGNO):
+    i.subplots_adjust(right=0.7)
+    i.text(0.80, 0.5, info, va="center", ha="left", fontsize=10,
+         bbox=dict(facecolor="white", edgecolor="black"))
+
+stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+outdir = Path("/Users/loic/repository/circumbinary_triples/data") / f"stability_{stamp}_{name}"
+outdir.mkdir(parents=True, exist_ok=True)
+
+for fig, label in (
+    (fig_s, "f_stable"),
+    (fig_Delta_a_p, "Delta_a_p"),
+    (fig_Delta_e_p, "Delta_e_p"),
+    (fig_a, "a_p_t"),
+    (fig_e, "e_p_t"),
+    (fig_MEGNO, "MEGNO"),
+):
+    fig.savefig(outdir / f"{label}.png", dpi=300, bbox_inches="tight")
 
 plt.show()
 '''
