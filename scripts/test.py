@@ -5,11 +5,11 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 from pathlib import Path
 
-name = "WDS08403+1921"
+name = "WDS01528+6721"
 system = ct.SystemConfig(
     binary=ct.BinaryConfig(
-        m_A=1.65, m_B=1.51, R_A=2.0, R_B=1.0,
-        orbit=ct.OrbitConfig(a=0.384, e=0.11, i=0.0),
+        m_A=0.9, m_B=0.87, R_A=2.0, R_B=1.0,
+        orbit=ct.OrbitConfig(a=0.0257, e=0.001, i=0.0),
     ),
     planet=ct.PlanetConfig(
         m_p=1e-6, R_p=0.1,
@@ -17,13 +17,13 @@ system = ct.SystemConfig(
         orbit=ct.OrbitConfig(a=1.5, e=0.0, i=0.0),
     ),
     companion=ct.CompanionConfig(
-        m_C=2.26, R_C=1.0,
-        orbit=ct.OrbitConfig(a=26.17, e=0.169, i=0.0),
+        m_C=1.75, R_C=1.0,
+        orbit=ct.OrbitConfig(a=0.51, e=0.03, i=0.0),
     ),
-) 
- 
+)
+
 # --- Réglages du balayage ---------------------------------------------------
-A_MIN, A_MAX, N_POINTS = 1.5, 6, 30     # a_p (AU)
+A_MIN, A_MAX, N_POINTS = 3*system.binary.orbit.a, system.companion.orbit.a, 30     # a_p (AU)
 N_orbits = 1000                              # périodes planétaires intégrées
 Resolution_t = 20000                           # instantanés par intégration
 N_real = 10                                 # réalisations de phases par a_p
@@ -70,11 +70,9 @@ megno = results.array("megno")
 
 Delta_a_med = np.zeros(N_POINTS)
 Delta_e_med = np.zeros(N_POINTS)
-megno_med = np.zeros(N_POINTS)
 
 Delta_a_std = np.zeros(N_POINTS)
 Delta_e_std = np.zeros(N_POINTS)
-megno_std = np.zeros(N_POINTS)
 
 # Masques booléens
 has_stable = np.zeros(N_POINTS, dtype=bool)
@@ -88,7 +86,6 @@ for i in range(N_POINTS):
 
     da = Delta_a[i, mask]
     de = Delta_e[i, mask]
-    dmegno = megno[i, mask]
 
     n = len(da)
 
@@ -97,14 +94,12 @@ for i in range(N_POINTS):
 
         Delta_a_med[i] = np.median(da)
         Delta_e_med[i] = np.median(de)
-        megno_med[i] = np.median(dmegno)
 
     if n >= 2:
         has_multiple_stable[i] = True
 
         Delta_a_std[i] = np.std(da, ddof=1)
         Delta_e_std[i] = np.std(de, ddof=1)
-        megno_std[i] = np.std(dmegno, ddof=1)
 
 
 
@@ -191,11 +186,19 @@ ax_e.set_ylabel("e_p")
 #plt.show()
 
 # --- 4. MEGNO pour les orbites stables --------------------------
+megno_med = np.median(megno, axis=1)
+bad = ~np.isfinite(megno_med)
+
 fig_MEGNO, ax_MEGNO = plt.subplots(figsize=(12, 8))
 
-ax_MEGNO.plot(grid[has_stable], megno_med[has_stable], color="steelblue", lw=1.2)
+ax_MEGNO.plot(grid, megno_med, "o-", color="steelblue", lw=1.2, label="median")
+ax_MEGNO.plot(grid[bad], np.full(bad.sum(), 0.97), "rx",
+              transform=ax_MEGNO.get_xaxis_transform(), label="inf / NaN")
+
+ax_MEGNO.set_xlim(A_MIN, A_MAX)
 ax_MEGNO.axhline(2, color="black", linestyle="--", linewidth=1.5, label=r"$\langle Y \rangle = 2$")
 ax_MEGNO.legend(bbox_to_anchor=(1.02, 1), loc="upper left", borderaxespad=0)
+ax_MEGNO.set_yscale("log")
 ax_MEGNO.set_xlabel("a_p initial (AU)")
 ax_MEGNO.set_ylabel("MEGNO <Y>")
 
@@ -214,9 +217,9 @@ for i in (fig_Delta_a_p, fig_Delta_e_p, fig_a, fig_e, fig_s, fig_MEGNO):
     i.subplots_adjust(right=0.7)
     i.text(0.80, 0.5, info, va="center", ha="left", fontsize=10,
          bbox=dict(facecolor="white", edgecolor="black"))
-
+'''
 stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-outdir = Path("/Users/loic/repository/circumbinary_triples/data") / f"stability_{stamp}_{name}"
+outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{name}") / f"stability_{stamp}"
 outdir.mkdir(parents=True, exist_ok=True)
 
 for fig, label in (
@@ -228,7 +231,7 @@ for fig, label in (
     (fig_MEGNO, "MEGNO"),
 ):
     fig.savefig(outdir / f"{label}.png", dpi=300, bbox_inches="tight")
-
+'''
 plt.show()
 '''
 # --- 4. T(t) pour les orbites stables (réalisation 0) --------------------------

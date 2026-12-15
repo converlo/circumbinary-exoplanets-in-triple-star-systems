@@ -5,11 +5,11 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 from pathlib import Path
 
-name = "WDS08403+1921"
+name = "WDS01528+6721"
 system = ct.SystemConfig(
     binary=ct.BinaryConfig(
-        m_A=1.65, m_B=1.51, R_A=2.0, R_B=1.0,
-        orbit=ct.OrbitConfig(a=0.384, e=0.11, i=0.0),
+        m_A=0.9, m_B=0.87, R_A=2.0, R_B=1.0,
+        orbit=ct.OrbitConfig(a=0.0257, e=0.001, i=0.0),
     ),
     planet=ct.PlanetConfig(
         m_p=1e-6, R_p=0.1,
@@ -17,8 +17,8 @@ system = ct.SystemConfig(
         orbit=ct.OrbitConfig(a=1.5, e=0.0, i=0.0),
     ),
     companion=ct.CompanionConfig(
-        m_C=2.26, R_C=1.0,
-        orbit=ct.OrbitConfig(a=26.17, e=0.169, i=0.0),
+        m_C=1.75, R_C=1.0,
+        orbit=ct.OrbitConfig(a=0.51, e=0.03, i=0.0),
     ),
 )
 
@@ -100,7 +100,7 @@ for i in (fig1, fig2):
            bbox=dict(facecolor="white", edgecolor="black"))
 
 stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-outdir = Path("/Users/loic/repository/circumbinary_triples/data") / f"2D_Tmap_{stamp}_{name}"
+outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{name}") / f"2D_Tmap_{stamp}"
 outdir.mkdir(parents=True, exist_ok=True)
 
 for fig, label in ((fig1, "T_maps"), (fig2, "T_phase_std")):
