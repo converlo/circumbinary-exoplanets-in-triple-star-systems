@@ -217,7 +217,7 @@ for i in (fig_Delta_a_p, fig_Delta_e_p, fig_a, fig_e, fig_s, fig_MEGNO):
     i.subplots_adjust(right=0.7)
     i.text(0.80, 0.5, info, va="center", ha="left", fontsize=10,
          bbox=dict(facecolor="white", edgecolor="black"))
-'''
+
 stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{name}") / f"stability_{stamp}"
 outdir.mkdir(parents=True, exist_ok=True)
@@ -231,7 +231,7 @@ for fig, label in (
     (fig_MEGNO, "MEGNO"),
 ):
     fig.savefig(outdir / f"{label}.png", dpi=300, bbox_inches="tight")
-'''
+
 plt.show()
 '''
 # --- 4. T(t) pour les orbites stables (réalisation 0) --------------------------
