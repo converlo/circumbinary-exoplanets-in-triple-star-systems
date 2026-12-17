@@ -5,11 +5,12 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 from pathlib import Path
 
-name = "WDS01528+6721"
+
+name = "WDS17137-3304"
 system = ct.SystemConfig(
     binary=ct.BinaryConfig(
-        m_A=0.9, m_B=0.87, R_A=2.0, R_B=1.0,
-        orbit=ct.OrbitConfig(a=0.0257, e=0.001, i=0.0),
+        m_A=2.03, m_B=1.78, R_A=2.0, R_B=1.0,
+        orbit=ct.OrbitConfig(a=0.0345, e=0.002, i=0.0),
     ),
     planet=ct.PlanetConfig(
         m_p=1e-6, R_p=0.1,
@@ -17,16 +18,16 @@ system = ct.SystemConfig(
         orbit=ct.OrbitConfig(a=1.5, e=0.0, i=0.0),
     ),
     companion=ct.CompanionConfig(
-        m_C=1.75, R_C=1.0,
-        orbit=ct.OrbitConfig(a=0.51, e=0.03, i=0.0),
+        m_C=2.11, R_C=1.0,
+        orbit=ct.OrbitConfig(a=1.53, e=0.48, i=0.0),
     ),
 )
 
 # --- Réglages du balayage ---------------------------------------------------
-A_MIN, A_MAX, N_POINTS = 3*system.binary.orbit.a, system.companion.orbit.a, 30     # a_p (AU)
-N_orbits = 1000                              # périodes planétaires intégrées
-Resolution_t = 20000                           # instantanés par intégration
-N_real = 10                                 # réalisations de phases par a_p
+A_MIN, A_MAX, N_POINTS = 0.211, 0.211, 1     # a_p (AU)
+N_orbits = 300                           # périodes planétaires intégrées
+Resolution_t = 10000                           # instantanés par intégration
+N_real = 1                                 # réalisations de phases par a_p
 # -----------------------------------------------------------------------------
 
 
@@ -45,13 +46,14 @@ observables = {
     "a_p": lambda system, traj: ct.a_p(system, traj),
     "Delta_a": lambda system, traj: ct.Delta_a(system, traj),
     "Delta_e": lambda system, traj: ct.Delta_e(system, traj),
-    "megno": lambda system, traj: traj.megno,
+    #"megno": lambda system, traj: traj.megno,
 }
 
 axis = ct.SweepAxis.lin("planet.orbit.a", A_MIN, A_MAX, N_POINTS)
 
+seed = 2
 results = ct.sweep(system, axis, simulate=simulate, observables=observables,
-                   n_realizations=N_real, seed=54321)
+                   n_realizations=N_real, seed=seed)
 
 
 grid = np.array(axis.values)                 # (n_points)
@@ -64,7 +66,7 @@ stable = f_stable > 0.95                # (n_points_stable)
 
 Delta_a = results.array("Delta_a")
 Delta_e = results.array("Delta_e")
-megno = results.array("megno")
+# megno = results.array("megno")
 
 # --- Initialisation -----------------------------------------------------
 
@@ -119,12 +121,15 @@ colors = plt.cm.tab20(np.linspace(0, 1, len(grid)))
 
 
 
-
+'''
 # --- 1. Fraction stable -------------------------------------------------------
 a_min, a_max = system.holman_wiegert()
 
 fig_s, ax_s = plt.subplots(figsize=(12, 8))
-width = 0.8 * np.min(np.diff(grid))
+if len(grid) > 1:
+    width = 0.8 * np.min(np.diff(grid))
+else:
+    width = 0.01 * max(grid[0], 1e-3)   # largeur arbitraire pour un point unique
 ax_s.bar(grid, f_stable, width=width, color="steelblue", edgecolor="white", linewidth=0.7)
 ax_s.axhline(0.95, color="black", linestyle="--", linewidth=1.5,
              label=r"$f_{\rm stable}=0.95$")
@@ -142,7 +147,7 @@ ax_s.legend(frameon=False)
 fig_s.tight_layout()
 
 #plt.show()
-
+'''
 
 # --- 2. et 3. Eccentricity and semimajor axis variation -------------------------------------------------------
 fig_Delta_a_p, ax_Delta_a_p = plt.subplots(figsize=(12, 8))
@@ -171,20 +176,20 @@ stable_idx = np.where(stable)[0]
 
 fig_a, ax_a = plt.subplots(figsize=(14, 8))
 for k in stable_idx[::-1]:
-    ax_a.plot(t[k], a_p[k], color=colors[k], lw=0.8, label=f"a_p = {grid[k]:.2f} AU")
+    ax_a.plot(t[k], a_p[k], color=colors[k], lw=0.8, label=f"a_p = {grid[k]:.3f} AU")
     ax_a.legend(bbox_to_anchor=(1.02, 1), loc="best", borderaxespad=0)
 ax_a.set_xlabel("Time (yr)")
 ax_a.set_ylabel("a_p (AU)")
 
 fig_e, ax_e = plt.subplots(figsize=(14, 8))
 for k in stable_idx[::-1]:
-    ax_e.plot(t[k], e_p[k], color=colors[k], lw=0.8, label=f"a_p = {grid[k]:.2f} AU")
+    ax_e.plot(t[k], e_p[k], color=colors[k], lw=0.8, label=f"a_p = {grid[k]:.3f} AU")
     ax_e.legend(bbox_to_anchor=(1.02, 1), loc="best", borderaxespad=0)
 ax_e.set_xlabel("Time (yr)")
 ax_e.set_ylabel("e_p")
 
 #plt.show()
-
+'''
 # --- 4. MEGNO pour les orbites stables --------------------------
 megno_med = np.median(megno, axis=1)
 bad = ~np.isfinite(megno_med)
@@ -195,45 +200,16 @@ ax_MEGNO.plot(grid, megno_med, "o-", color="steelblue", lw=1.2, label="median")
 ax_MEGNO.plot(grid[bad], np.full(bad.sum(), 0.97), "rx",
               transform=ax_MEGNO.get_xaxis_transform(), label="inf / NaN")
 
-ax_MEGNO.set_xlim(A_MIN, A_MAX)
+if A_MIN < A_MAX:
+    ax_MEGNO.set_xlim(A_MIN, A_MAX)
 ax_MEGNO.axhline(2, color="black", linestyle="--", linewidth=1.5, label=r"$\langle Y \rangle = 2$")
 ax_MEGNO.legend(bbox_to_anchor=(1.02, 1), loc="upper left", borderaxespad=0)
 ax_MEGNO.set_yscale("log")
 ax_MEGNO.set_xlabel("a_p initial (AU)")
 ax_MEGNO.set_ylabel("MEGNO <Y>")
 
-
-# ----- Legend and save -------
-info = "\n".join([
-    f"system : {name}",
-    "no greenhouse effect",
-    rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits}",
-    rf"$N_t$ = {Resolution_t}",
-    rf"$N_{{\mathrm{{realizations}}}}$ = {N_real}",
-    rf"random phase seed = 54321"
-])
-
-for i in (fig_Delta_a_p, fig_Delta_e_p, fig_a, fig_e, fig_s, fig_MEGNO):
-    i.subplots_adjust(right=0.7)
-    i.text(0.80, 0.5, info, va="center", ha="left", fontsize=10,
-         bbox=dict(facecolor="white", edgecolor="black"))
-
-stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{name}") / f"stability_{stamp}"
-outdir.mkdir(parents=True, exist_ok=True)
-
-for fig, label in (
-    (fig_s, "f_stable"),
-    (fig_Delta_a_p, "Delta_a_p"),
-    (fig_Delta_e_p, "Delta_e_p"),
-    (fig_a, "a_p_t"),
-    (fig_e, "e_p_t"),
-    (fig_MEGNO, "MEGNO"),
-):
-    fig.savefig(outdir / f"{label}.png", dpi=300, bbox_inches="tight")
-
-plt.show()
 '''
+
 # --- 4. T(t) pour les orbites stables (réalisation 0) --------------------------
 
 fig_T, ax_T = plt.subplots(figsize=(12, 8))
@@ -250,7 +226,6 @@ ax_T.set_xlabel("Time (yr)")
 ax_T.set_ylabel("Temperature (°C)")
 fig_T.tight_layout()
 
-plt.show()
 
 
 # --- 5. et 6. T_mean et T_std, uniquement sur les réalisations stables ---------
@@ -273,5 +248,44 @@ ax_stdT.plot(grid, T_std_a, lw=1, color="red", marker="+", markersize=5)
 ax_stdT.set_xlabel("a_p (AU)")
 ax_stdT.set_ylabel("Temperature standard deviation (K)")
 
+
+# ----- Legend and save -------
+info = "\n".join([
+    f"system : {name}",
+    "no greenhouse effect",
+    rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits}",
+    rf"$N_t$ = {Resolution_t}",
+    rf"$N_{{\mathrm{{realizations}}}}$ = {N_real}",
+    rf"random phase seed = {seed}"
+])
+
+for i in (fig_Delta_a_p, 
+          fig_Delta_e_p, 
+          fig_a, 
+          fig_e, 
+          fig_T,
+          #fig_s, 
+          #fig_MEGNO, 
+          fig_meanT, 
+          fig_stdT):  
+    i.subplots_adjust(right=0.7)
+    i.text(0.80, 0.5, info, va="center", ha="left", fontsize=10,
+         bbox=dict(facecolor="white", edgecolor="black"))
+
+stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{name}") / f"stability_{stamp}"
+outdir.mkdir(parents=True, exist_ok=True)
+for fig, label in (
+    #(fig_s, "f_stable"),
+    (fig_Delta_a_p, "Delta_a_p"),
+    (fig_Delta_e_p, "Delta_e_p"),
+    (fig_a, "a_p_t"),
+    (fig_e, "e_p_t"),
+    #(fig_MEGNO, "MEGNO"),
+    (fig_T, "T_t"),
+    (fig_meanT, "T_mean"),
+    (fig_stdT, "T_std")
+):
+    fig.savefig(outdir / f"{label}.png", dpi=300, bbox_inches="tight")
+
 plt.show()
-'''

@@ -5,11 +5,11 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 from pathlib import Path
 
-name = "WDS01528+6721"
+name = "WDS17137-3304" 
 system = ct.SystemConfig(
     binary=ct.BinaryConfig(
-        m_A=0.9, m_B=0.87, R_A=2.0, R_B=1.0,
-        orbit=ct.OrbitConfig(a=0.0257, e=0.001, i=0.0),
+        m_A=2.03, m_B=1.78, R_A=2.0, R_B=1.0,
+        orbit=ct.OrbitConfig(a=0.0345, e=0.002, i=0.0),
     ),
     planet=ct.PlanetConfig(
         m_p=1e-6, R_p=0.1,
@@ -17,8 +17,8 @@ system = ct.SystemConfig(
         orbit=ct.OrbitConfig(a=1.5, e=0.0, i=0.0),
     ),
     companion=ct.CompanionConfig(
-        m_C=1.75, R_C=1.0,
-        orbit=ct.OrbitConfig(a=0.51, e=0.03, i=0.0),
+        m_C=2.11, R_C=1.0,
+        orbit=ct.OrbitConfig(a=1.53, e=0.48, i=0.0),
     ),
 )
 
@@ -36,13 +36,14 @@ observables = {
     "T_std": ct.std_temperature,
 }
 
-a_min, a_max, N_a = 1.5, 6, 30    # from stability simulation
+a_min, a_max, N_a = 0.205, 0.215, 30    # from stability simulation
 albedo_min, albedo_max, N_albedo = 0.1, 0.7, 30   # Bond albedo from highly absorbing ocean planet (0.1) to highly reflective icy/cloudy planet (0.7)
 
 axis_a = ct.SweepAxis.lin("planet.orbit.a", a_min, a_max, N_a)
 
+seed = 1
 results = ct.sweep(system, axis_a, simulate=simulate, observables=observables,
-                   n_realizations=N_real, seed=54321)
+                   n_realizations=N_real, seed=seed)
 
 T_mean = results.array("T_mean")
 T_std = results.array("T_std")
@@ -91,7 +92,7 @@ info = "\n".join([
     rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits}",
     rf"$N_t$ = {Resolution_t}",
     rf"$N_{{\mathrm{{realizations}}}}$ = {N_real}",
-    rf"random phase seed = 54321"
+    rf"random phase seed = {seed}"
 ])
 
 for i in (fig1, fig2):
