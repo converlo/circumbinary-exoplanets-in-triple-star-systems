@@ -5,8 +5,9 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 from pathlib import Path
 
-a_p = 0.155
-system = ct.get("WDS17137-3304", a_p=a_p)
+a_p = 0.5
+m_p = 1e-3
+system = ct.get("WDS17137-3304", m_p=m_p, a_p=a_p)
 
 P_p = np.sqrt(a_p**3 / (system.binary.m_A + system.binary.m_B))
 t = 1000
@@ -19,6 +20,7 @@ def simulate(system, rng):
     system = ct.random_phases(system, rng)
     sim = ct.sim_parameters(ct.build_system(system), integrator = "whfast")
     return ct.trajectory(sim, n_orbits=N_orbits, resolution_t=Resolution_t)
+
 seed = 2
 
 # --- Position dans le référentiel barycentrique AB ----------------------------
@@ -63,10 +65,11 @@ ax_orbit.legend(frameon=False)
 
 info = "\n".join([
     f"system : {system.name}",
-    rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits}",
+    rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits:.1f}",
     rf"$N_t$ = {Resolution_t}",
     rf"random phase seed = {seed}",
-    rf"$a_p$ = {a_p:.3f} AU"
+    rf"$a_p$ = {a_p:.3f} AU",
+    rf"$m_p$ = {m_p:.6e} M_sun"
 ])
 
 fig_orbit.subplots_adjust(right=0.7)

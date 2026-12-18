@@ -76,12 +76,12 @@ def _key(name):
     """Accepte 'WDS17137-3304' ou '17137-3304'."""
     return name if name.startswith("WDS") else f"WDS{name}"
 
-def get(name, a_p=None):
+def get(name, m_p=None, a_p=None):
     """Renvoie le système `name`, éventuellement avec un autre a_p (AU)."""
     key = _key(name)
     if key not in SYSTEMS:
         raise KeyError(f"Système inconnu : {name!r}. Exemples : {sorted(SYSTEMS)[:5]} ...")
     system = SYSTEMS[key]
-    return system if a_p is None else replace(system, planet=replace(system.planet, orbit=replace(system.planet.orbit, a=a_p)))
+    return system if (a_p is None) and (m_p is None) else replace(system, planet=replace(system.planet, orbit=replace(system.planet.orbit, a=a_p), m_p=m_p)) 
 
 SYSTEMS = {s.name: s for s in map(build, system_data)}

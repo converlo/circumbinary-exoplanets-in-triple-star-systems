@@ -77,7 +77,8 @@ info = "\n".join([
     rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits}",
     rf"$N_t$ = {Resolution_t}",
     rf"$N_{{\mathrm{{realizations}}}}$ = {N_real}",
-    rf"random phase seed = {seed}"
+    rf"random phase seed = {seed}",
+    rf"$m_p$ = {system.planet.m_p:.6e} M_sun"
 ])
 
 for i in (fig1, fig2):
