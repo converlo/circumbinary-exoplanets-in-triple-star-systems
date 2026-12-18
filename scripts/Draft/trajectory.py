@@ -5,25 +5,8 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 from pathlib import Path
 
-a_p = 0.155 
-
-
-system = ct.SystemConfig(
-    name="WDS17137-3304",
-    binary=ct.BinaryConfig(
-        m_A=2.03, m_B=1.78, R_A=2.0, R_B=1.0,
-        orbit=ct.OrbitConfig(a=0.0345, e=0.002, i=0.0),
-    ),
-    planet=ct.PlanetConfig(
-        m_p=1e-6, R_p=0.1,
-        albedo=0.30, greenhouse_factor=1,
-        orbit=ct.OrbitConfig(a=a_p, e=0.0, i=0.0),
-    ),
-    companion=ct.CompanionConfig(
-        m_C=2.11, R_C=1.0,
-        orbit=ct.OrbitConfig(a=1.53, e=0.48, i=0.0),
-    ),
-)
+a_p = 0.155
+system = ct.get("WDS17137-3304", a_p=a_p)
 
 P_p = np.sqrt(a_p**3 / (system.binary.m_A + system.binary.m_B))
 t = 1000
@@ -31,7 +14,6 @@ t = 1000
 # --- Réglages du balayage ---------------------------------------------------
 N_orbits =  t / P_p                         # périodes planétaires intégrées
 Resolution_t = 1000000                           # instantanés par intégration
-# -----------------------------------------------------------------------------
 
 def simulate(system, rng):
     system = ct.random_phases(system, rng)
@@ -40,7 +22,6 @@ def simulate(system, rng):
 seed = 2
 
 # --- Position dans le référentiel barycentrique AB ----------------------------
-
 position = simulate(system, rng=seed).pos
 
 # Positions absolues
@@ -97,7 +78,5 @@ outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{system.name}")
 outdir.mkdir(parents=True, exist_ok=True)
 
 fig_orbit.savefig(outdir / f"trajectory.png", dpi=300, bbox_inches="tight")
-
-
 
 plt.show()

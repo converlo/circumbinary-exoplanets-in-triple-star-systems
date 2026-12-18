@@ -6,22 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 
-name = "WDS17137-3304"
-system = ct.SystemConfig(
-    binary=ct.BinaryConfig(
-        m_A=2.03, m_B=1.78, R_A=2.0, R_B=1.0,
-        orbit=ct.OrbitConfig(a=0.0345, e=0.002, i=0.0),
-    ),
-    planet=ct.PlanetConfig(
-        m_p=1e-6, R_p=0.1,
-        albedo=0.30, greenhouse_factor=1,
-        orbit=ct.OrbitConfig(a=1.5, e=0.0, i=0.0),
-    ),
-    companion=ct.CompanionConfig(
-        m_C=2.11, R_C=1.0,
-        orbit=ct.OrbitConfig(a=1.53, e=0.48, i=0.0),
-    ),
-)
+system = ct.get("WDS17137-3304")
 
 # --- Réglages du balayage ---------------------------------------------------
 A_MIN, A_MAX, N_POINTS = 0.211, 0.211, 1     # a_p (AU)
@@ -251,7 +236,7 @@ ax_stdT.set_ylabel("Temperature standard deviation (K)")
 
 # ----- Legend and save -------
 info = "\n".join([
-    f"system : {name}",
+    f"system : {system.name}",
     "no greenhouse effect",
     rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits}",
     rf"$N_t$ = {Resolution_t}",
@@ -273,7 +258,7 @@ for i in (fig_Delta_a_p,
          bbox=dict(facecolor="white", edgecolor="black"))
 
 stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{name}") / f"stability_{stamp}"
+outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{system.name}") / f"stability_{stamp}"
 outdir.mkdir(parents=True, exist_ok=True)
 
 for fig, label in (

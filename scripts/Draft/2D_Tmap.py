@@ -5,22 +5,7 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 from pathlib import Path
 
-name = "WDS17137-3304" 
-system = ct.SystemConfig(
-    binary=ct.BinaryConfig(
-        m_A=2.03, m_B=1.78, R_A=2.0, R_B=1.0,
-        orbit=ct.OrbitConfig(a=0.0345, e=0.002, i=0.0),
-    ),
-    planet=ct.PlanetConfig(
-        m_p=1e-6, R_p=0.1,
-        albedo=0.30, greenhouse_factor=1,
-        orbit=ct.OrbitConfig(a=1.5, e=0.0, i=0.0),
-    ),
-    companion=ct.CompanionConfig(
-        m_C=2.11, R_C=1.0,
-        orbit=ct.OrbitConfig(a=1.53, e=0.48, i=0.0),
-    ),
-)
+system = ct.get("WDS17137-3304")
 
 N_orbits = 1000                             # périodes planétaires intégrées, converge après 1000 périodes pour la température moyenne et les variations moyennes sur l'orbite planétaire
 Resolution_t = 5000                          # instantanés par intégration, facteur 5 suffisant pour échantillonner la température et les variations moyennes sur l'orbite planétaire
@@ -87,7 +72,7 @@ for ax in (ax2_1, ax2_2):
 
 
 info = "\n".join([
-    f"system : {name}",
+    f"system : {system.name}",
     "no greenhouse effect",
     rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits}",
     rf"$N_t$ = {Resolution_t}",
@@ -101,7 +86,7 @@ for i in (fig1, fig2):
            bbox=dict(facecolor="white", edgecolor="black"))
 
 stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{name}") / f"2D_Tmap_{stamp}"
+outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{system.name}") / f"2D_Tmap_{stamp}"
 outdir.mkdir(parents=True, exist_ok=True)
 
 for fig, label in ((fig1, "T_maps"), (fig2, "T_phase_std")):
