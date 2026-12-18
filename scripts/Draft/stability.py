@@ -275,6 +275,7 @@ for i in (fig_Delta_a_p,
 stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{name}") / f"stability_{stamp}"
 outdir.mkdir(parents=True, exist_ok=True)
+
 for fig, label in (
     #(fig_s, "f_stable"),
     (fig_Delta_a_p, "Delta_a_p"),

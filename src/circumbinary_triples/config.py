@@ -129,6 +129,7 @@ def __post_init__(self):
 
 @dataclass(frozen=True)
 class SystemConfig:
+    name: str | None = None
     binary: BinaryConfig
     planet: PlanetConfig
     companion: CompanionConfig

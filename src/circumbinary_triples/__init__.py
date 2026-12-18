@@ -20,3 +20,5 @@ from .dynamics.phases import (random_phases)
 from .dynamics.stability import (is_stable, e_p, a_p, Delta_a, Delta_e)
 
 from .radiation.equi_temperature import (temperature, std_temperature, mean_temperature)
+
+from .system import (get)
