@@ -1,57 +1,44 @@
 import rebound
 import numpy as np
-from circumbinary_triples.config import Trajectory
+from circumbinary_triples.config import Trajectory, Case
 
+CASES = {
+    "full":         Case(),
+    "no_companion": Case(companion=False),
+    "no_planet":    Case(planet=False),
+    "single_star+C": Case(binary=False),                  # étoile unique + compagnon
+}
 
-def build_system(system):
+def build_system(system, case: Case = Case()) -> rebound.Simulation:
     sim = rebound.Simulation()
     sim.units = ("AU", "msun", "year")
+    b, p, c = system.binary, system.planet, system.companion
 
-    sim.add(m=system.binary.m_A)
-    sim.add(
-        m=system.binary.m_B,
-        a=system.binary.orbit.a,
-        e=system.binary.orbit.e,
-        inc=system.binary.orbit.i,
-        omega=system.binary.phases.omega,
-        Omega=system.binary.phases.Omega,
-        M=system.binary.phases.M,
-    )
-    sim.add(
-        m=system.planet.m_p,
-        a=system.planet.orbit.a,
-        e=system.planet.orbit.e,
-        inc=system.planet.orbit.i,
-        omega=system.planet.phases.omega,
-        Omega=system.planet.phases.Omega,
-        M=system.planet.phases.M,
-    )
-    sim.add(
-        m=system.companion.m_C,
-        a=system.companion.orbit.a,
-        e=system.companion.orbit.e,
-        inc=system.companion.orbit.i,
-        omega=system.companion.phases.omega,
-        Omega=system.companion.phases.Omega,
-        M=system.companion.phases.M,
-    )
+    if case.binary:
+        sim.add(name="A", m=b.m_A)
+        sim.add(name="B", m=b.m_B, a=b.orbit.a, e=b.orbit.e, inc=b.orbit.i, omega=b.phases.omega, Omega=b.phases.Omega, M=b.phases.M)
+    else:
+        sim.add(name="A",m=b.m_A + b.m_B)
+
+    if case.planet:
+        sim.add(name="p", m=p.m_p, a=p.orbit.a, e=p.orbit.e, inc=p.orbit.i, omega=p.phases.omega, Omega=p.phases.Omega, M=p.phases.M)
+
+    if case.companion:
+        sim.add(name="C", m=c.m_C, a=c.orbit.a, e=c.orbit.e, inc=c.orbit.i, omega=c.phases.omega, Omega=c.phases.Omega, M=c.phases.M,)
 
     sim.move_to_com()
     sim.init_megno()
     return sim
 
-
 def sim_parameters(sim, integrator="whfast"):
-    B = sim.particles[1]
     sim.integrator = integrator
-    sim.dt = B.P/20
+    sim.dt = min(sim.particles[i].P for i in range(1, sim.N)) / 20
     return sim
 
-
-def trajectory(sim, n_orbits=10, resolution_t=100):
-    p = sim.particles[2]
-
-    times = np.linspace(sim.t, sim.t + n_orbits*p.P, resolution_t)
+def trajectory(sim, system, n_orbits=10, resolution_t=100, case: Case = Case()) -> Trajectory:
+    P = 2 * np.pi * np.sqrt(system.planet.orbit.a**3 / (sim.G * (system.binary.m_A + system.binary.m_B + system.planet.m_p)))
+    times = np.linspace(sim.t, sim.t + n_orbits*P, resolution_t)
+    
     pos = np.zeros((len(times), sim.N, 3))
     v = np.zeros((len(times), sim.N, 3))
     e = np.zeros((len(times), sim.N, 1))
@@ -59,10 +46,13 @@ def trajectory(sim, n_orbits=10, resolution_t=100):
 
     t_real = np.zeros(len(times))
 
+    n_central = 2 if case.binary else 1
+
     for k, t in enumerate(times):
         sim.integrate(t, exact_finish_time=0)
         t_real[k] = sim.t
-        com = sim.com(0, 2)
+
+        com = sim.com(0, n_central)
 
         pos[k] = np.array([[i.x, i.y, i.z] for i in sim.particles]) - np.array([com.x, com.y, com.z])
         v[k] = np.array([[i.vx, i.vy, i.vz] for i in sim.particles]) - np.array([com.vx, com.vy, com.vz])
@@ -73,5 +63,3 @@ def trajectory(sim, n_orbits=10, resolution_t=100):
     megno = sim.megno()
 
     return Trajectory(t=t_real, pos=pos, v=v, e=e, a=a, megno=megno)
-
-

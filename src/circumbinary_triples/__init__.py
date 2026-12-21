@@ -6,7 +6,8 @@ from .config import (
     OrbitConfig,
     Trajectory,
     SweepAxis,
-    SweepResult
+    SweepResult,
+    Case,
 )
 
 from .dynamics.system import (build_system, sim_parameters, trajectory)

@@ -5,21 +5,22 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 from pathlib import Path
 
-a_p = 0.5
+a_p = 2.2
 m_p = 1e-3
-system = ct.get("WDS17137-3304", m_p=m_p, a_p=a_p)
+system = ct.get("WDS08403+1921", m_p=m_p, a_p=a_p)
 
 P_p = np.sqrt(a_p**3 / (system.binary.m_A + system.binary.m_B))
-t = 1000
+t = 10000
 
 # --- Réglages du balayage ---------------------------------------------------
 N_orbits =  t / P_p                         # périodes planétaires intégrées
-Resolution_t = 1000000                           # instantanés par intégration
+Resolution_t = 100000                          # instantanés par intégration
 
 def simulate(system, rng):
     system = ct.random_phases(system, rng)
-    sim = ct.sim_parameters(ct.build_system(system), integrator = "whfast")
-    return ct.trajectory(sim, n_orbits=N_orbits, resolution_t=Resolution_t)
+    case = ct.Case(companion=True, planet=True, binary=True)
+    sim = ct.sim_parameters(ct.build_system(system, case), integrator = "whfast")
+    return ct.trajectory(sim, n_orbits=N_orbits, resolution_t=Resolution_t, case=case, system=system)
 
 seed = 2
 
@@ -69,7 +70,8 @@ info = "\n".join([
     rf"$N_t$ = {Resolution_t}",
     rf"random phase seed = {seed}",
     rf"$a_p$ = {a_p:.3f} AU",
-    rf"$m_p$ = {m_p:.6e} M_sun"
+    rf"$m_p$ = {m_p:.0e} M_sun",
+    rf"$t$ = {t:.0f} years"
 ])
 
 fig_orbit.subplots_adjust(right=0.7)
@@ -80,6 +82,6 @@ stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{system.name}") / f"trajectory_{stamp}"
 outdir.mkdir(parents=True, exist_ok=True)
 
-fig_orbit.savefig(outdir / f"trajectory.png", dpi=300, bbox_inches="tight")
+fig_orbit.savefig(outdir / f"full.png", dpi=300, bbox_inches="tight")
 
 plt.show()

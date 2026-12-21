@@ -13,8 +13,7 @@ data/*
 .DS_Store
 
 # Scripts to ignore
-scripts/WDS_08403+1921.py
-scripts/test_0.py
+scripts/Draft/*
 
 # Empty directories to keep
 !scripts/.gitkeep

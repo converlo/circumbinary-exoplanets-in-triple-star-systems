@@ -261,3 +261,9 @@ class SweepResult:
 
     def std(self, name: str) -> np.ndarray:
         return np.nanstd(self.array(name), axis=1)
+
+@dataclass(frozen=True)
+class Case:
+    binary: bool = True      # False -> étoile unique de masse m_A + m_B
+    planet: bool = True      # False -> pas de planète
+    companion: bool = True      # False -> pas de compagnon
