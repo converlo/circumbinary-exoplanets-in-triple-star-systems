@@ -267,3 +267,4 @@ class Case:
     binary: bool = True      # False -> étoile unique de masse m_A + m_B
     planet: bool = True      # False -> pas de planète
     companion: bool = True      # False -> pas de compagnon
+    physical_luminosity: bool = True     # False -> L(A)+L(B)
