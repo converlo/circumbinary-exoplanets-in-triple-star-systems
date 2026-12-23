@@ -4,13 +4,13 @@ import circumbinary_triples as ct
 import matplotlib.pyplot as plt
 from datetime import datetime
 from pathlib import Path
-from matplotlib.patches import Patch
+from matplotlib.lines import Line2D
 
-system = ct.get("WDS08403+1921")
+system = ct.get("WDS08403+1921", m_p=1e-6)
 
-N_orbits = 1000                             # périodes planétaires intégrées, converge après 1000 périodes pour la température moyenne et les variations moyennes sur l'orbite planétaire
+N_orbits = 100                             # périodes planétaires intégrées, converge après 1000 périodes pour la température moyenne et les variations moyennes sur l'orbite planétaire
 Resolution_t = 5000                          # instantanés par intégration, facteur 5 suffisant pour échantillonner la température et les variations moyennes sur l'orbite planétaire
-N_real = 10                   # réalisations de phases par a_p   
+N_real = 30                   # réalisations de phases par a_p   
 
 def simulate(system, rng):
     system = ct.random_phases(system, rng)
@@ -63,7 +63,6 @@ mask_PHZ = (
     & (np.nanmax(T_max_map, axis=2) <= 373.15)
 )
 
-
 fig1, (ax1_1, ax1_2) = plt.subplots(1, 2, figsize=(20, 5), sharey=True)
 T_mean_map = ax1_1.pcolormesh(axis_a.values, albedo_values, (T_mean - 273.15).T, shading='auto', cmap='RdYlBu_r')
 fig1.colorbar(T_mean_map, ax=ax1_1, label='Mean Temperature (°C)')
@@ -73,45 +72,41 @@ ax1_1.set_title(f'Mean Temperature')
 ax1_2.set_title(f'Std Temperature')
 
 
+handles = [
+    Line2D([0], [0], color='black', lw=1.8,
+           linestyle='solid', label='AHZ'),
+
+    Line2D([0], [0], color='black', lw=1.8,
+           linestyle='dashed', label='PHZ')
+]
 
 for ax in (ax1_1, ax1_2):
     ax.set_xlabel(r'Planet semi-major axis $a_p$ (au)')
     ax.set_ylabel('Bond albedo $A$')
     ax.set_box_aspect(N_albedo / N_a)
 
-    ax.contourf(
-        axis_a.values,
-        albedo_values,
+    # AHZ : contour blanc continu
+    ax.contour(
+        axis_a.values, albedo_values,
         mask_AHZ.astype(float),
-        levels=[0.5, 1.5],
-        colors="none",
-        hatches=["///"]
+        levels=[0.5],
+        colors='green',
+        linewidths=1.8,
+        linestyles='solid'
     )
-    ax.contourf(
-        axis_a.values,
-        albedo_values,
+
+    # PHZ : contour noir pointillé
+    ax.contour(
+        axis_a.values, albedo_values,
         mask_PHZ.astype(float),
-        levels=[0.5, 1.5],
-        colors="none",
-        hatches=["///"]
+        levels=[0.5],
+        colors='green',
+        linewidths=1.8,
+        linestyles='dashed'
     )
 
-handles = [
-    Patch(
-        facecolor="none",
-        edgecolor="black",
-        hatch="///",
-        label="AHZ"
-    ),
-    Patch(
-        facecolor="none",
-        edgecolor="black",
-        hatch="xxx",
-        label="PHZ"
-    )
-]
+    ax.legend(handles=handles, loc="upper right")
 
-ax1_1.legend(handles=handles, loc="upper right")
 
 fig2, (ax2_1, ax2_2) = plt.subplots(1, 2, figsize=(15, 5))
 ax2_1.plot(axis_a.values, T_mean_phase, 'o-')
