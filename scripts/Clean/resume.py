@@ -27,7 +27,7 @@ e_C = system.companion.orbit.e
 # BOUNDS (AU)
 # ============================================================
 
-a_SZ_in = 1.3
+a_SZ_in = 1.40 # ±0.01
 a_SZ_out = 6.9
 
 a_PHZ_in = 1.7

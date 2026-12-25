@@ -71,7 +71,6 @@ def sweep(
 
     for i, value in enumerate(axis.values):
         configuration = setter(system, axis.name, value)
-
         for j in range(n_realizations):
             child = children[j] if common_random_numbers else children[i * n_realizations + j]
             # Un SeedSequence réutilisé redonne exactement le même flux
@@ -87,6 +86,13 @@ def sweep(
 
             for name in observables:
                 output[name][i].append(values[name])
+
+            frac = (j + 1) / n_realizations
+            n = int(30 * frac)
+            print(f"\r {axis.name} = {value:.3f} ({i+1}/{n_points}) "
+                  f"[{'█' * n}{'░' * (30 - n)}] {j+1}/{n_realizations}",
+                  end="", flush=True)
+        print()
 
     meta = {
         "axis": axis.name,

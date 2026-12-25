@@ -24,8 +24,10 @@ e_C = system.companion.orbit.e
 r_max_A, r_max_B, r_min_C = system.muB * system.binary.orbit.a * (1 + system.binary.orbit.e), system.muA * system.binary.orbit.a * (1 + system.binary.orbit.e), system.companion.orbit.a * (1 - system.companion.orbit.e)
 a_S_A, a_S_B, a_S_C = system.binary.orbit.a * (0.464 - 0.380*system.muB - 0.631*system.binary.orbit.e + 0.586*system.muB*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muB*system.binary.orbit.e**2), system.binary.orbit.a * (0.464 - 0.380*system.muA - 0.631*system.binary.orbit.e + 0.586*system.muA*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muA*system.binary.orbit.e**2), system.companion.orbit.a * (0.464 - 0.380*(1 - system.muC) - 0.631*system.companion.orbit.e + 0.586*(1 - system.muC)*system.companion.orbit.e + 0.150*system.companion.orbit.e**2 - 0.198*(1 - system.muC)*system.companion.orbit.e**2) 
 
-a_p_min, a_p_max, N = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C, 40
-N_orbits, Resolution_t, N_random_realization = 10000, 10000, 30
+# a_p_min, a_p_max, N = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C, 100
+a_p_min, a_p_max, N = 6.58 - 2*0.16, 6.58 + 2*0.16, 100
+step = (a_p_max - a_p_min) / (N-1)
+N_orbits, Resolution_t, N_random_realization = 10000, 10000, 100
 
 case = ct.Case(binary=True, companion=True, planet=True, megno=False)
 
@@ -122,7 +124,7 @@ zones = []
 if sz is not None:
     zones.append(Patch(facecolor="green", alpha=0.20,
                        label="Stability Zone (SZ)\n"
-                             rf"${sz[0]:.2f}$ – ${sz[1]:.2f}\,\mathrm{{AU}}$"))
+                             rf"${sz[0]:.2f}\pm{step:.2f}$ – ${sz[1]:.2f}\pm{step:.2f}\,\mathrm{{AU}}$"))
 
 vlines = [
     Line2D([], [], color="green", linestyle="--",
@@ -146,6 +148,9 @@ simulation_parameter = "\n".join([
     f"companion: {case.companion}",
     f"planet: {case.planet}",
     f"MEGNO: {case.megno}",
+    f"$a_{{p,min}}: {a_p_min}",
+    f"$a_{{p,max}}: {a_p_max}",
+    f"step = {step}"
 ])
 
 ax_simu_param.axis("off")
