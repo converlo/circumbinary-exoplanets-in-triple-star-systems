@@ -27,7 +27,10 @@ def build_system(system, case: Case = Case()) -> rebound.Simulation:
         sim.add(name="C", m=c.m_C, a=c.orbit.a, e=c.orbit.e, inc=c.orbit.i, omega=c.phases.omega, Omega=c.phases.Omega, M=c.phases.M,)
 
     sim.move_to_com()
-    sim.init_megno()
+
+    if case.megno:
+        sim.init_megno()
+        
     return sim
 
 def sim_parameters(sim, integrator="whfast"):
@@ -60,6 +63,8 @@ def trajectory(sim, system, n_orbits=10, resolution_t=100, case: Case = Case()) 
             e[k, j, 0] = sim.particles[j].e
             a[k, j, 0] = sim.particles[j].a
 
-    megno = sim.megno()
-
-    return Trajectory(t=t_real, pos=pos, v=v, e=e, a=a, megno=megno)
+    if case.megno:
+        megno = sim.megno()
+        return Trajectory(t=t_real, pos=pos, v=v, e=e, a=a, megno=megno)
+    else:
+        return Trajectory(t=t_real, pos=pos, v=v, e=e, a=a)

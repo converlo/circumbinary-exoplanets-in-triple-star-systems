@@ -211,7 +211,7 @@ class Trajectory:
     v: np.ndarray
     e: np.ndarray
     a: np.ndarray
-    megno: float
+    megno: float | None = None
 
 
 @dataclass(frozen=True)
@@ -268,3 +268,4 @@ class Case:
     planet: bool = True      # False -> pas de planète
     companion: bool = True      # False -> pas de compagnon
     physical_luminosity: bool = True     # False -> L(A)+L(B)
+    megno: bool = False

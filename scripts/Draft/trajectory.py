@@ -9,8 +9,9 @@ a_p = 2.2
 m_p = 1e-3
 system = ct.get("WDS08403+1921", m_p=m_p, a_p=a_p)
 
-P_p = np.sqrt(a_p**3 / (system.binary.m_A + system.binary.m_B))
-t = 10000
+P_p = np.sqrt(a_p**3 / (system.binary.m_A)) # + system.binary.m_B
+print(P_p) 
+t = 10
 
 # --- Réglages du balayage ---------------------------------------------------
 N_orbits =  t / P_p                         # périodes planétaires intégrées
@@ -18,7 +19,7 @@ Resolution_t = 100000                          # instantanés par intégration
 
 def simulate(system, rng):
     system = ct.random_phases(system, rng)
-    case = ct.Case(companion=True, planet=True, binary=True)
+    case = ct.Case(companion=False, planet=True, binary=False)
     sim = ct.sim_parameters(ct.build_system(system, case), integrator = "whfast")
     return ct.trajectory(sim, n_orbits=N_orbits, resolution_t=Resolution_t, case=case, system=system)
 
@@ -29,35 +30,39 @@ position = simulate(system, rng=seed).pos
 
 # Positions absolues
 x_A, y_A = position[:, 0, 0], position[:, 0, 1]
-x_B, y_B = position[:, 1, 0], position[:, 1, 1]
-x_p, y_p = position[:, 2, 0], position[:, 2, 1]
-x_C, y_C = position[:, 3, 0], position[:, 3, 1]
+#x_B, y_B = position[:, 1, 0], position[:, 1, 1]
+x_p, y_p = position[:, 1, 0], position[:, 1, 1]
+#x_C, y_C = position[:, 2, 0], position[:, 2, 1]
 
 # Barycentre instantané de la binaire AB
 m_A = system.binary.m_A
-m_B = system.binary.m_B
+#m_B = system.binary.m_B
 
-x_AB = (m_A * x_A + m_B * x_B) / (m_A + m_B)
-y_AB = (m_A * y_A + m_B * y_B) / (m_A + m_B)
+#x_AB = (m_A * x_A + m_B * x_B) / (m_A + m_B)
+#y_AB = (m_A * y_A + m_B * y_B) / (m_A + m_B)
+
+
 
 # Positions relatives au barycentre AB
-x_A_rel, y_A_rel = x_A - x_AB, y_A - y_AB
-x_B_rel, y_B_rel = x_B - x_AB, y_B - y_AB
-x_p_rel, y_p_rel = x_p - x_AB, y_p - y_AB
-x_C_rel, y_C_rel = x_C - x_AB, y_C - y_AB
+x_A_rel, y_A_rel = x_A - x_A, y_A - y_A
+#x_B_rel, y_B_rel = x_B - x_A, y_B - y_A
+x_p_rel, y_p_rel = x_p - x_A, y_p - y_A
+#x_C_rel, y_C_rel = x_C - x_A, y_C - y_A
 
 # Figure
 fig_orbit, ax_orbit = plt.subplots(figsize=(12, 7))
 
 ax_orbit.plot(x_A_rel, y_A_rel, lw=0.8, label="Star A")
-ax_orbit.plot(x_B_rel, y_B_rel, lw=0.8, label="Star B")
+#ax_orbit.plot(x_B_rel, y_B_rel, lw=0.8, label="Star B")
 ax_orbit.plot(x_p_rel, y_p_rel, lw=0.8, label="Planet")
-ax_orbit.plot(x_C_rel, y_C_rel, lw=0.8, label="Star C")
+#ax_orbit.plot(x_C_rel, y_C_rel, lw=0.8, label="Star C")
+
+ax_orbit.scatter(x_A, y_A, color="red", s=5)
 
 ax_orbit.set_xlabel("x (AU)")
-ax_orbit.set_xlim(-3, 3)
+ax_orbit.set_xlim(-30, 30)
 ax_orbit.set_ylabel("y (AU)")
-ax_orbit.set_ylim(-3, 3)
+ax_orbit.set_ylim(-30, 30)
 ax_orbit.set_title(f"Trajectory")
 
 ax_orbit.set_aspect("equal", adjustable="box")

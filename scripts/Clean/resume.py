@@ -3,6 +3,8 @@ import matplotlib.pyplot as plt
 import circumbinary_triples as ct
 from datetime import datetime
 from pathlib import Path
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 # ============================================================
 # SYSTEM
@@ -34,6 +36,7 @@ a_PHZ_out = 3.0
 HW_in = 1.05
 HW_out = 6.34
 a_MER = 2.4
+a_MER_Gianuzzi = 2.485
 #a_MTR = 2.4
 
 # ============================================================
@@ -54,12 +57,6 @@ gs = fig.add_gridspec(
 
 ax_info = fig.add_subplot(gs[0])
 ax_info.axis("off")
-
-'''ax_info.set_title(
-    f"{system.name} system",
-    loc="center",
-    fontsize=13
-)'''
 
 info = (
     rf"{system.name} system"   
@@ -85,7 +82,7 @@ ax = fig.add_subplot(gs[1])
 # Stability zone
 ax.axvspan(
     a_SZ_in, a_SZ_out,
-    ymin=0.45, ymax=0.55,
+#    ymin=0.45, ymax=0.55,
     color="green",
     alpha=0.20,
     label="Stability Zone"
@@ -94,7 +91,7 @@ ax.axvspan(
 # Permanently habitable zone
 ax.axvspan(
     a_PHZ_in, a_PHZ_out,
-    ymin=0.25, ymax=0.35,
+#    ymin=0, ymax=0.35,
     color="blue",
     alpha=0.20,
     label="Permanent Habitable Zone"
@@ -104,6 +101,7 @@ ax.axvspan(
 ax.axvline(HW_in, color="green", linestyle="--", label=f"H&W limit $a_{{in}}=1.05\,\mathrm{{AU}}$  ; $a_{{out}}= 6.34\,\mathrm{{AU}}")
 ax.axvline(HW_out, color="green", linestyle="--")
 ax.axvline(a_MER, color="blue", linestyle="--", label="MER")
+ax.axvline(a_MER_Gianuzzi, color="red", linestyle="--", label="MER_Gianuzzi")
 #ax.axvline(a_MTR, color="red", linestyle="--", label="MTR")
 
 
@@ -168,7 +166,6 @@ ax.plot(
 )
 
 
-
 # Star labels
 ax.text(x_A, 0.06, "A", ha="center", fontsize=10)
 ax.text(x_B, 0.06, "B", ha="center", fontsize=10)
@@ -192,9 +189,6 @@ ax.spines["top"].set_visible(False)
 # LEGEND
 # ============================================================
 
-from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
-
 ax_legend = fig.add_subplot(gs[2])
 ax_legend.axis("off")
 
@@ -217,8 +211,8 @@ zones = [
 # Vertical lines
 vlines = [
     Line2D([], [], color="green", linestyle="--", label=rf"H&W limit" "\n" rf"$a_{{in}}=1.05\,\mathrm{{AU}}$  ;  $a_{{out}}= 6.34\,\mathrm{{AU}}$"),
-    Line2D([], [], color="blue", linestyle="--", label=rf"Minimum Eccentricity Variation Region (MER)" "\n" rf"$a_{{MER}} = 2.40\,\mathrm{{AU}}$"),
-    #Line2D([], [], color="red", linestyle="--", label="MTR")
+    Line2D([], [], color="blue", linestyle="--", label=rf"Minimum Eccentricity variation Region (MER)" "\n" rf"$a_{{ME}} = 2.40\,\mathrm{{AU}}$"),
+    Line2D([], [], color="red", linestyle="--", label="Predicted MER (Gianuzzi et al. 2026)\n" rf"$a_{{\mathrm{{ME, Gianuzzi}}}} = {a_MER_Gianuzzi:.2f}\,\mathrm{{AU}}$")
 ]
 
 # Three separate legends
