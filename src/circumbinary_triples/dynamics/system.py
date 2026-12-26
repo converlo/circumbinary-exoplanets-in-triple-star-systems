@@ -68,3 +68,6 @@ def trajectory(sim, system, n_orbits=10, resolution_t=100, case: Case = Case()) 
         return Trajectory(t=t_real, pos=pos, v=v, e=e, a=a, megno=megno)
     else:
         return Trajectory(t=t_real, pos=pos, v=v, e=e, a=a)
+
+def t(system, position, case: Case = Case()):
+    return position.t

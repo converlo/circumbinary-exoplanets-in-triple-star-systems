@@ -25,9 +25,9 @@ r_max_A, r_max_B, r_min_C = system.muB * system.binary.orbit.a * (1 + system.bin
 a_S_A, a_S_B, a_S_C = system.binary.orbit.a * (0.464 - 0.380*system.muB - 0.631*system.binary.orbit.e + 0.586*system.muB*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muB*system.binary.orbit.e**2), system.binary.orbit.a * (0.464 - 0.380*system.muA - 0.631*system.binary.orbit.e + 0.586*system.muA*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muA*system.binary.orbit.e**2), system.companion.orbit.a * (0.464 - 0.380*(1 - system.muC) - 0.631*system.companion.orbit.e + 0.586*(1 - system.muC)*system.companion.orbit.e + 0.150*system.companion.orbit.e**2 - 0.198*(1 - system.muC)*system.companion.orbit.e**2) 
 
 # a_p_min, a_p_max, N = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C, 100
-a_p_min, a_p_max, N = 6.58 - 2*0.16, 6.58 + 2*0.16, 100
+a_p_min, a_p_max, N = 6.58 - 0.16, 6.58 + 0.16, 50
 step = (a_p_max - a_p_min) / (N-1)
-N_orbits, Resolution_t, N_random_realization = 10000, 10000, 100
+N_orbits, Resolution_t, N_random_realization = 5000, 10000, 50
 
 case = ct.Case(binary=True, companion=True, planet=True, megno=False)
 
@@ -37,7 +37,7 @@ def simulate(system, rng):
     return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits, resolution_t=Resolution_t, case=case)
 
 observables = {
-    "Stability": lambda system, traj: ct.is_stable(system, traj),
+    "Stability": ct.is_stable,
 }
 
 axis_lin = ct.SweepAxis.lin("planet.orbit.a", a_p_min, a_p_max, N)

@@ -28,7 +28,8 @@ e_C = system.companion.orbit.e
 # ============================================================
 
 a_SZ_in = 1.40 # ±0.01
-a_SZ_out = 6.9
+a_SZ_out = 6.52 # ±0.01
+delta_a_sz = 0.01
 
 a_PHZ_in = 1.7
 a_PHZ_out = 3.0
@@ -47,8 +48,8 @@ fig = plt.figure(figsize=(15, 4))
 
 gs = fig.add_gridspec(
     3, 1,
-    height_ratios=[0.4, 3, 2.8],
-    hspace=0.35
+    height_ratios=[0.4, 3, 3],
+    hspace=0
 )
 
 # ============================================================
@@ -66,10 +67,10 @@ info = (
 )
 
 ax_info.text(
-    0, 0.2, info,
+    0, 0.5, info,
     transform=ax_info.transAxes,
     ha="left",
-    va="center",
+    va="bottom",
     fontsize=10
 )
 
@@ -201,16 +202,17 @@ points = [
     Line2D([], [], marker="o", linestyle="None",
            color="gold", label=rf"$m_C={m_C}\,\mathrm{{M}}_\odot$  ;  $a_C=26.17\,\mathrm{{AU}}$  ;  $e_C=0.17$")
 ]
-
+a_SZ_in = 1.40 # ±0.01
+a_SZ_out = 6.52 # ±0.01
 # Zones
 zones = [
-    Patch(facecolor="green", alpha=0.20, label="Stability Zone (SZ)"),
+    Patch(facecolor="green", alpha=0.20, label=f"Stability Zone (SZ) \n $a_{{SZ,in}} = {a_SZ_in}\pm{delta_a_sz}\,\mathrm{{AU}}$  ;  $a_{{SZ,out}} = {a_SZ_out}\pm{delta_a_sz}\,\mathrm{{AU}}$"),
     Patch(facecolor="blue", alpha=0.20, label="Permanent Habitable Zone (PHZ)")
 ]
 
 # Vertical lines
 vlines = [
-    Line2D([], [], color="green", linestyle="--", label=rf"H&W limit" "\n" rf"$a_{{in}}=1.05\,\mathrm{{AU}}$  ;  $a_{{out}}= 6.34\,\mathrm{{AU}}$"),
+    Line2D([], [], color="green", linestyle="--", label=rf"H&W limit" "\n" rf"$a_{{HW,in}}=1.05\,\mathrm{{AU}}$  ;  $a_{{HW,out}}= 6.34\,\mathrm{{AU}}$"),
     Line2D([], [], color="blue", linestyle="--", label=rf"Minimum Eccentricity variation Region (MER)" "\n" rf"$a_{{ME}} = 2.40\,\mathrm{{AU}}$"),
     Line2D([], [], color="red", linestyle="--", label="Predicted MER (Gianuzzi et al. 2026)\n" rf"$a_{{\mathrm{{ME, Gianuzzi}}}} = {a_MER_Gianuzzi:.2f}\,\mathrm{{AU}}$")
 ]
@@ -221,8 +223,8 @@ ax_legend.axis("off")
 for handles, x in zip([points, zones, vlines], [0.17, 0.50, 0.83]):
     legend = ax_legend.legend(
         handles=handles,
-        loc="center",
-        bbox_to_anchor=(x, 0.5),
+        loc="upper center",
+        bbox_to_anchor=(x, 0.65),
         frameon=False
     )
     ax_legend.add_artist(legend)

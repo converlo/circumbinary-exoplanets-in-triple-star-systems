@@ -10,7 +10,7 @@ from .config import (
     Case,
 )
 
-from .dynamics.system import (build_system, sim_parameters, trajectory)
+from .dynamics.system import (build_system, sim_parameters, trajectory, t)
 
 from .radiation.luminosity import (luminosity)
 
