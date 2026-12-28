@@ -1,0 +1,200 @@
+import circumbinary_triples as ct
+
+import matplotlib.pyplot as plt
+from matplotlib.collections import LineCollection
+from functools import partial
+import numpy as np
+
+from datetime import datetime
+from pathlib import Path
+
+from matplotlib.lines import Line2D
+from matplotlib.patches import Annulus, Patch
+
+# ============================================================
+a_p = 2
+m_p = 1e-6
+duration = 100000 # yr
+points_per_binary_orbit = 50
+sz, delta_sz = [1.40, 6.52], 0.01
+
+random_seed = 2
+
+system = ct.get("WDS08403+1921", m_p=m_p, a_p=a_p)
+case = ct.Case(binary=False, companion=True, planet=True, 
+               physical_luminosity=True, megno=False)
+
+P_p = np.sqrt(a_p**3 / (system.mAB + m_p))
+P_bin = np.sqrt(system.binary.orbit.a**3 / system.mAB)
+
+N_orbits = duration / P_p
+P_short = P_bin if case.binary else P_p
+resolution_t = int(np.ceil(duration / P_short * points_per_binary_orbit)) + 1
+
+# ============================================================
+def simulate(system, rng):    
+    system = ct.random_phases(system, rng)
+    sim = ct.sim_parameters(ct.build_system(system, case=case), n_dt=100, integrator = "whfast")
+    return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits, resolution_t=resolution_t, case=case)
+
+axis = ct.SweepAxis.explicit("planet.orbit.a", [a_p])
+observables = {
+    "t": partial(ct.t, case=case),
+    "pos": partial (ct.pos, case=case),
+}
+
+results = ct.sweep(system, axis, simulate=simulate, observables=observables,
+                   n_realizations=1, seed=random_seed)
+
+t = results.array("t")[0, 0]
+pos = results.array("pos")[0, 0]
+
+names = ["A"]
+if case.binary:
+    names.append("B")
+if case.planet:
+    names.append("p")
+if case.companion:
+    names.append("C")
+
+styles = {
+    "A": ("red", "Star A"),
+    "B": ("orange", "Star B"),
+    "p": ("royalblue", "Planet"),
+    "C": ("gold", "Star C"),
+}
+
+# ============================================================
+fig, axes = plt.subplot_mosaic(
+    [["info",   ".", "."],
+     ["orbit",  "zoom", "param"],
+     ["legend", ".", "."]],
+    figsize=(15, 8),
+    gridspec_kw={"width_ratios": [5, 5, 1], "height_ratios": [1, 14, 3],
+                 "hspace": 0, "wspace": 0},
+    layout="constrained",
+    )
+
+ax_orbit, ax_zoom = axes["orbit"], axes["zoom"]
+for key in ("info", "legend", "param"):
+    axes[key].axis("off")
+
+axes["info"].text(
+    0, 0.2, f"{system.name} system\n"
+    rf"Earth-like planet  $m_p=10^{{-6}}\,\mathrm{{M}}_\odot$  ;  $a_p = {a_p:.2f}\,\mathrm{{AU}}$  ;  $P_p = {P_p:.2f}\,\mathrm{{yr}}$  ;  $A=0.3$",
+    ha="left", va="bottom", fontsize=10,
+)
+
+# ============================================================
+def fading_line(ax, xy, color):
+    """Trace une trajectoire dont l'opacité croît avec le temps."""
+    segments = np.stack([xy[:-1], xy[1:]], axis=1)
+    rgba = np.tile(plt.matplotlib.colors.to_rgba(color), (len(segments), 1))
+    rgba[:, 3] = np.linspace(0.08, 0.8, len(segments))
+    ax.add_collection(LineCollection(segments, colors=rgba, linewidths=0.2))
+    ax.plot(*xy[-1], "o", color=color, ms=3, zorder=5)
+
+# ============================================================
+a_hw_in, a_hw_out = system.holman_wiegert()
+hw = []
+
+if case.binary:
+    hw.append((a_hw_in, "green", rf"H&W stability limit (S-type) : {a_hw_in:.2f} AU"))
+if case.companion:
+    hw.append((a_hw_out, "green", rf"H&W stability limit (P-type) : {a_hw_out:.2f} AU"))
+
+for ax in (ax_orbit, ax_zoom):
+    if case.companion and case.binary:
+        ax.add_patch(Annulus((0, 0), r=sz[1], width=sz[1] - sz[0],
+                             color="green", alpha=0.15, lw=0))
+    for radius, color, _ in hw:
+        ax.add_patch(plt.Circle((0, 0), radius, fill=False, ls="--",
+                                color=color, lw=1))
+    for i, name in enumerate(names):
+        fading_line(ax, pos[:, i, :2], styles[name][0])
+    ax.set_xlabel("x (AU)")
+    ax.set_ylabel("y (AU)")
+    ax.set_aspect("equal", adjustable="box")
+    ax.grid(True, alpha=0.2)
+
+if case.companion:
+    lim = system.companion.orbit.a * (1 + system.companion.orbit.e) * 1.15
+else:
+    lim = max(sz[1], a_p) * 1.15
+ax_orbit.set(xlim=(-lim, lim), ylim=(-lim, lim), title="Global view")
+
+lim_zoom = max(sz[1], a_p) * 1.15
+ax_zoom.set(xlim=(-lim_zoom, lim_zoom), ylim=(-lim_zoom, lim_zoom),
+            title="Zoom view")
+
+# ============================================================
+
+points = [
+    Line2D([], [], color=styles[n][0], marker="o", label=styles[n][1])
+    for n in names
+]
+
+# Zones
+zones_lines = []
+if case.binary and case.companion:
+    zones_lines.append(Patch(
+        facecolor="green", alpha=0.15,
+        label=(
+            rf"Stability Zone (SZ)" "\n"
+            rf"$a_\mathrm{{in}}={sz[0]:.2f}\pm{delta_sz:.2f}$ AU  ;  $a_\mathrm{{out}}={sz[1]:.2f}\pm{delta_sz:.2f}$ AU"),
+    ))
+    zones_lines.append( Line2D([], [], color="green", linestyle="--", label=rf"H&W limit" "\n" rf"$a_{{HW,in}}={a_hw_in:.2f}\,\mathrm{{AU}}$  ;  $a_{{HW,out}}= {a_hw_out:.2f}\,\mathrm{{AU}}$"))
+elif case.companion:
+    zones_lines.append( Line2D([], [], color="green", linestyle="--", label=rf"H&W limit" "\n" rf"$a_{{HW}}={a_hw_in:.2f}\,\mathrm{{AU}}$"))
+elif case.binary:
+    zones_lines.append( Line2D([], [], color="green", linestyle="--", label=rf"H&W limit" "\n" rf"$a_{{HW}}={a_hw_out:.2f}\,\mathrm{{AU}}$"))
+
+
+# Three separate legends
+axes["legend"].axis("off")
+
+for handles, x in zip([points, zones_lines], [0.8, 1.3]):
+    if not handles:
+        continue
+    legend = axes["legend"].legend(
+        handles=handles,
+        loc="upper center",
+        bbox_to_anchor=(x, 1),
+        frameon=False
+    )
+    axes["legend"].add_artist(legend)
+
+# ============================================================
+simulation_parameter = "\n".join([
+rf"$a_p = {a_p}\,\mathrm{{AU}}$",
+rf"$t = {duration}\,\mathrm{{yr}}$",
+rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits:.2f}",
+rf"$N_t$ = {resolution_t}",
+rf"random phase seed = {random_seed}",
+f"binary: {case.binary}",
+f"companion: {case.companion}",
+f"planet: {case.planet}",
+f"MEGNO: {case.megno}",
+])
+
+axes["param"].axis("off")
+axes["param"].text(
+    0.1, 0.5, simulation_parameter,
+    ha="left", va="bottom", fontsize=10,
+)
+
+# ============================================================
+stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{system.name}") / f"trajectory_{stamp}"
+
+save = True
+if save:
+    outdir.mkdir(parents=True, exist_ok=True)
+    if case.binary == False :
+        fig.savefig(outdir / f"trajectory_b.png", dpi=300, bbox_inches="tight")
+    if case.companion == False :
+        fig.savefig(outdir / f"trajectory_c.png", dpi=300, bbox_inches="tight")
+    else :
+        fig.savefig(outdir / f"trajectory_f.png", dpi=300, bbox_inches="tight")
+else:
+    plt.show()

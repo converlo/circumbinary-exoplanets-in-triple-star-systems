@@ -5,6 +5,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from datetime import datetime
 from pathlib import Path
+from functools import partial
 
 system = ct.get("WDS08403+1921", m_p=1e-6)
 
@@ -24,12 +25,13 @@ e_C = system.companion.orbit.e
 r_max_A, r_max_B, r_min_C = system.muB * system.binary.orbit.a * (1 + system.binary.orbit.e), system.muA * system.binary.orbit.a * (1 + system.binary.orbit.e), system.companion.orbit.a * (1 - system.companion.orbit.e)
 a_S_A, a_S_B, a_S_C = system.binary.orbit.a * (0.464 - 0.380*system.muB - 0.631*system.binary.orbit.e + 0.586*system.muB*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muB*system.binary.orbit.e**2), system.binary.orbit.a * (0.464 - 0.380*system.muA - 0.631*system.binary.orbit.e + 0.586*system.muA*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muA*system.binary.orbit.e**2), system.companion.orbit.a * (0.464 - 0.380*(1 - system.muC) - 0.631*system.companion.orbit.e + 0.586*(1 - system.muC)*system.companion.orbit.e + 0.150*system.companion.orbit.e**2 - 0.198*(1 - system.muC)*system.companion.orbit.e**2) 
 
-# a_p_min, a_p_max, N = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C, 100
-a_p_min, a_p_max, N = 6.58 - 0.16, 6.58 + 0.16, 50
+#a_p_min, a_p_max, N = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C, 30
+a_p_min, a_p_max, N = 1.05 - 0.01, 1.05 + 0.01, 30
 step = (a_p_max - a_p_min) / (N-1)
-N_orbits, Resolution_t, N_random_realization = 5000, 10000, 50
+N_orbits, Resolution_t, N_random_realization = 10000, 10000, 100
+random_seed = 2
 
-case = ct.Case(binary=True, companion=True, planet=True, megno=False)
+case = ct.Case(binary=True, companion=False, planet=True, megno=False)
 
 def simulate(system, rng):    
     system = ct.random_phases(system, rng)
@@ -37,18 +39,23 @@ def simulate(system, rng):
     return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits, resolution_t=Resolution_t, case=case)
 
 observables = {
-    "Stability": ct.is_stable,
+    "Stability": partial(ct.is_stable, case=case),
 }
 
 axis_lin = ct.SweepAxis.lin("planet.orbit.a", a_p_min, a_p_max, N)
 grid_lin = np.array(axis_lin.values) #(N)
-axis_log = ct.SweepAxis.log("planet.orbit.a", a_p_min, a_p_max, N)
-grid_log = np.array(axis_log.values) #(N)
 
-random_seed = 2
 results = ct.sweep(system, axis_lin, simulate=simulate, observables=observables, n_realizations=N_random_realization, seed=random_seed)
 stability = results.array("Stability") #(N, N_random_real)
 f_stable = stability.mean(axis=1)
+
+names = ["A"]
+if case.binary:
+    names.append("B")
+if case.planet:
+    names.append("p")
+if case.companion:
+    names.append("C")
 
 # ============================================================
 stable = f_stable == 1
@@ -87,54 +94,89 @@ ax_s.bar(grid_lin, f_stable, width=np.gradient(grid_lin),
          color="steelblue", edgecolor="white", linewidth=0.7)
 
 if sz is not None:
-    ax_s.axvspan(sz[0], sz[1], 0.84, 0.94, color="green", alpha=0.20, zorder=0)
+    if case.binary and case.companion:
+        ax_s.axvspan(sz[0], sz[1], 0.84, 0.94, color="green", alpha=0.20, zorder=0)
+    elif case.binary:
+        ax_s.axvspan(sz[0], a_C * (1 + e_C) + 2, 0.84, 0.94, color="green", alpha=0.20, zorder=0)
+    elif case.companion:
+        ax_s.axvspan(0, sz[1] + 2, 0.84, 0.94, color="green", alpha=0.20, zorder=0)
 
 # Lignes verticales
 HW_in, HW_out = system.holman_wiegert()
-for x, color in ((HW_in, "green"), (HW_out, "green")):
-    ax_s.axvline(x, 0.84, 0.94, color=color, linestyle="--")
+if case.binary:
+    ax_s.axvline(HW_in, 0.84, 0.94, color="green", linestyle="--")
+if case.companion:
+    ax_s.axvline(HW_out, 0.84, 0.94, color="green", linestyle="--")
+    
 
 # Étoiles, dans un bandeau au-dessus des barres
 y_star = 1.12
-ax_s.hlines(y_star, a_C * (1 - e_C), a_C * (1 + e_C), color="gold", lw=3)
-for name, x, color in (("A", -system.muB * a_AB, "red"),
-                       ("B", system.muA * a_AB, "orange"),
-                       ("C", a_C, "gold")):
-    ax_s.plot(x, y_star, "o", color=color, markersize=9)
-    ax_s.text(x, y_star + 0.05, name, ha="center", va="bottom")
+if case.companion:
+    ax_s.hlines(y_star, a_C * (1 - e_C), a_C * (1 + e_C), color="gold", lw=3)
+
+positions = {
+    "A": (-system.muB * a_AB, "red"),
+    "B": (system.muA * a_AB, "orange"),
+    "C": (a_C, "gold"),
+}
+
+for name in names:
+    if name in positions:
+        x, color = positions[name]
+        ax_s.plot(x, y_star, "o", color=color, markersize=9)
+        ax_s.text(x, y_star + 0.05, name, ha="center", va="bottom")
 
 ax_s.set_xlabel(r"Initial $a_p$ from binary's barycenter (AU)")
 ax_s.set_ylabel("Stable orbit fraction")
-ax_s.set_xlim(-1, a_C * (1 + e_C) + 2)
+if case.companion:
+    ax_s.set_xlim(-1, a_C * (1 + e_C) + 2)
+else:
+    ax_s.set_xlim(-1, a_p_max)
 ax_s.set_ylim(0, 1.25)
 ax_s.set_yticks(np.linspace(0, 1, 6))
 ax_s.spines[["top", "right"]].set_visible(False)
 
 # ============================================================
+labels = {
+    "A": rf"$m_A={m_A}\,\mathrm{{M}}_\odot$",
+    "B": rf"$m_B={m_B}\,\mathrm{{M}}_\odot$  ;  $a_{{AB}}={a_AB:.2f}\,\mathrm{{AU}}$  ;  $e_{{AB}}={e_AB:.2f}$",
+    "C": rf"$m_C={m_C}\,\mathrm{{M}}_\odot$  ;  $a_C={a_C:.2f}\,\mathrm{{AU}}$  ;  $e_C={e_C:.2f}$",
+}
+
 points = [
-    Line2D([], [], marker="o", linestyle="None", color=color, label=label)
-    for color, label in (
-        ("red", rf"$m_A={m_A}\,\mathrm{{M}}_\odot$"),
-        ("orange", rf"$m_B={m_B}\,\mathrm{{M}}_\odot$  ;  $a_{{AB}}={a_AB:.2f}\,\mathrm{{AU}}$  ;  $e_{{AB}}={e_AB:.2f}$"),
-        ("gold", rf"$m_C={m_C}\,\mathrm{{M}}_\odot$  ;  $a_C={a_C:.2f}\,\mathrm{{AU}}$  ;  $e_C={e_C:.2f}$"),
-    )
+    Line2D([], [], marker="o", linestyle="None",
+           color=positions[name][1], label=labels[name])
+    for name in names
+    if name in positions
 ]
 
+precision = "3"
 zones = []
 if sz is not None:
     zones.append(Patch(facecolor="green", alpha=0.20,
                        label="Stability Zone (SZ)\n"
-                             rf"${sz[0]:.2f}\pm{step:.2f}$ – ${sz[1]:.2f}\pm{step:.2f}\,\mathrm{{AU}}$"))
+                             rf"$a_{{SZ,in}} = {sz[0]:.{precision}f}\pm{step:.{precision}f}$  ;  $a_{{SZ,out}} = {sz[1]:.{precision}f}\pm{step:.{precision}f}\,\mathrm{{AU}}$"))
 
-vlines = [
-    Line2D([], [], color="green", linestyle="--",
-           label="H&W limit\n" rf"$a_{{in}}={HW_in:.2f}\,\mathrm{{AU}}$  ;  $a_{{out}}={HW_out:.2f}\,\mathrm{{AU}}$")
-]
+if case.companion and case.binary:
+    vlines = [
+        Line2D([], [], color="green", linestyle="--",
+        label="H&W limit\n" rf"$a_{{HW,in}}={HW_in:.{precision}f}\,\mathrm{{AU}}$  ;  $a_{{HW,out}}={HW_out:.{precision}f}\,\mathrm{{AU}}$")
+    ]
+elif case.companion:
+    vlines = [
+        Line2D([], [], color="green", linestyle="--",
+        label="H&W limit\n" rf" $a_{{HW,out}}={HW_out:.{precision}f}\,\mathrm{{AU}}$")
+        ]
+elif case.binary:
+    vlines = [
+        Line2D([], [], color="green", linestyle="--",
+        label="H&W limit\n" rf"$a_{{HW,in}}={HW_in:.{precision}f}\,\mathrm{{AU}}$")
+    ]
 
-for handles, x in zip((points, zones, vlines), (0.15, 0.53, 0.85)):
+for handles, x, y in zip((points, zones, vlines), (-0.05, 0.5, 0.5), (0.7, 0.7, 0.2)):
     ax_legend.add_artist(ax_legend.legend(
-        handles=handles, loc="upper center",
-        bbox_to_anchor=(x, 0.7), frameon=False,
+        handles=handles, loc="upper left",
+        bbox_to_anchor=(x, y), frameon=False,
     ))
 
 # ============================================================
@@ -148,8 +190,8 @@ simulation_parameter = "\n".join([
     f"companion: {case.companion}",
     f"planet: {case.planet}",
     f"MEGNO: {case.megno}",
-    f"$a_{{p,min}}: {a_p_min}",
-    f"$a_{{p,max}}: {a_p_max}",
+    f"$a_{{p,min}}: {a_p_min:.2f}",
+    f"$a_{{p,max}}: {a_p_max:.2f}",
     f"step = {step}"
 ])
 
@@ -168,10 +210,9 @@ outdir = (
     / f"sz_{stamp}"
 )
 
-outdir.mkdir(parents=True, exist_ok=True)
-
-fig_s.savefig(
-    outdir / "sz.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+save = True
+if save:
+    outdir.mkdir(parents=True, exist_ok=True)
+    fig_s.savefig(outdir / "sz.png", dpi=300,bbox_inches="tight")
+else:
+    plt.show()

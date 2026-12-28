@@ -33,9 +33,12 @@ def build_system(system, case: Case = Case()) -> rebound.Simulation:
         
     return sim
 
-def sim_parameters(sim, integrator="whfast"):
+def sim_parameters(sim, n_dt=None, integrator="whfast"):
     sim.integrator = integrator
-    sim.dt = min(sim.particles[i].P for i in range(1, sim.N)) / 20
+    if n_dt==None :
+        sim.dt = min(sim.particles[i].P for i in range(1, sim.N)) / 20
+    else:
+        sim.dt = min(sim.particles[i].P for i in range(1, sim.N)) / n_dt
     return sim
 
 def trajectory(sim, system, n_orbits=10, resolution_t=100, case: Case = Case()) -> Trajectory:
@@ -71,3 +74,6 @@ def trajectory(sim, system, n_orbits=10, resolution_t=100, case: Case = Case()) 
 
 def t(system, position, case: Case = Case()):
     return position.t
+
+def pos(system, position, case: Case = Case()):
+    return position.pos

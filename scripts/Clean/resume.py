@@ -206,7 +206,7 @@ a_SZ_in = 1.40 # ±0.01
 a_SZ_out = 6.52 # ±0.01
 # Zones
 zones = [
-    Patch(facecolor="green", alpha=0.20, label=f"Stability Zone (SZ) \n $a_{{SZ,in}} = {a_SZ_in}\pm{delta_a_sz}\,\mathrm{{AU}}$  ;  $a_{{SZ,out}} = {a_SZ_out}\pm{delta_a_sz}\,\mathrm{{AU}}$"),
+    Patch(facecolor="green", alpha=0.20, label=f"Stability Zone (SZ) \n $a_{{SZ,in}} = {a_SZ_in:.2f}\pm{delta_a_sz:.2f}\,\mathrm{{AU}}$  ;  $a_{{SZ,out}} = {a_SZ_out:.2f}\pm{delta_a_sz:.2f}\,\mathrm{{AU}}$"),
     Patch(facecolor="blue", alpha=0.20, label="Permanent Habitable Zone (PHZ)")
 ]
 
@@ -245,7 +245,6 @@ outdir.mkdir(parents=True, exist_ok=True)
 fig.savefig(
     outdir / "resume.png",
     dpi=300,
-    bbox_inches="tight"
 )
 
-plt.show()
+# plt.show()
