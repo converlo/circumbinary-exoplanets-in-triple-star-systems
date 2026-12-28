@@ -14,7 +14,7 @@ from matplotlib.patches import Annulus, Patch
 # ============================================================
 a_p = 2
 m_p = 1e-6
-duration = 100000 # yr
+t_max = 100000 # yr
 points_per_binary_orbit = 50
 sz, delta_sz = [1.40, 6.52], 0.01
 
@@ -27,9 +27,9 @@ case = ct.Case(binary=False, companion=True, planet=True,
 P_p = np.sqrt(a_p**3 / (system.mAB + m_p))
 P_bin = np.sqrt(system.binary.orbit.a**3 / system.mAB)
 
-N_orbits = duration / P_p
+N_orbits = t_max / P_p
 P_short = P_bin if case.binary else P_p
-resolution_t = int(np.ceil(duration / P_short * points_per_binary_orbit)) + 1
+resolution_t = int(np.ceil(t_max / P_short * points_per_binary_orbit)) + 1
 
 # ============================================================
 def simulate(system, rng):    
@@ -167,7 +167,7 @@ for handles, x in zip([points, zones_lines], [0.8, 1.3]):
 # ============================================================
 simulation_parameter = "\n".join([
 rf"$a_p = {a_p}\,\mathrm{{AU}}$",
-rf"$t = {duration}\,\mathrm{{yr}}$",
+rf"$t = {t_max}\,\mathrm{{yr}}$",
 rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits:.2f}",
 rf"$N_t$ = {resolution_t}",
 rf"random phase seed = {random_seed}",
@@ -177,7 +177,6 @@ f"planet: {case.planet}",
 f"MEGNO: {case.megno}",
 ])
 
-axes["param"].axis("off")
 axes["param"].text(
     0.1, 0.5, simulation_parameter,
     ha="left", va="bottom", fontsize=10,
@@ -190,11 +189,11 @@ outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{system.name}")
 save = True
 if save:
     outdir.mkdir(parents=True, exist_ok=True)
-    if case.binary == False :
-        fig.savefig(outdir / f"trajectory_b.png", dpi=300, bbox_inches="tight")
-    if case.companion == False :
+    if case.binary and case.companion :
+        fig.savefig(outdir / f"trajectory_f.png", dpi=300, bbox_inches="tight")
+    elif case.companion :
         fig.savefig(outdir / f"trajectory_c.png", dpi=300, bbox_inches="tight")
-    else :
+    elif case.binary :
         fig.savefig(outdir / f"trajectory_f.png", dpi=300, bbox_inches="tight")
 else:
     plt.show()

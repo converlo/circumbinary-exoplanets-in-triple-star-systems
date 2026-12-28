@@ -26,9 +26,9 @@ r_max_A, r_max_B, r_min_C = system.muB * system.binary.orbit.a * (1 + system.bin
 a_S_A, a_S_B, a_S_C = system.binary.orbit.a * (0.464 - 0.380*system.muB - 0.631*system.binary.orbit.e + 0.586*system.muB*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muB*system.binary.orbit.e**2), system.binary.orbit.a * (0.464 - 0.380*system.muA - 0.631*system.binary.orbit.e + 0.586*system.muA*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muA*system.binary.orbit.e**2), system.companion.orbit.a * (0.464 - 0.380*(1 - system.muC) - 0.631*system.companion.orbit.e + 0.586*(1 - system.muC)*system.companion.orbit.e + 0.150*system.companion.orbit.e**2 - 0.198*(1 - system.muC)*system.companion.orbit.e**2) 
 
 #a_p_min, a_p_max, N = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C, 30
-a_p_min, a_p_max, N = 1.05 - 0.01, 1.05 + 0.01, 30
+a_p_min, a_p_max, N = 1, 2, 30
 step = (a_p_max - a_p_min) / (N-1)
-N_orbits, Resolution_t, N_random_realization = 10000, 10000, 100
+N_orbits, Resolution_t, N_random_realization = 10000, 10000, 2
 random_seed = 2
 
 case = ct.Case(binary=True, companion=False, planet=True, megno=False)
@@ -42,10 +42,10 @@ observables = {
     "Stability": partial(ct.is_stable, case=case),
 }
 
-axis_lin = ct.SweepAxis.lin("planet.orbit.a", a_p_min, a_p_max, N)
-grid_lin = np.array(axis_lin.values) #(N)
+axis = ct.SweepAxis.lin("planet.orbit.a", a_p_min, a_p_max, N)
+grid = np.array(axis.values) #(N)
 
-results = ct.sweep(system, axis_lin, simulate=simulate, observables=observables, n_realizations=N_random_realization, seed=random_seed)
+results = ct.sweep(system, axis, simulate=simulate, observables=observables, n_realizations=N_random_realization, seed=random_seed)
 stability = results.array("Stability") #(N, N_random_real)
 f_stable = stability.mean(axis=1)
 
@@ -66,8 +66,8 @@ ends = np.flatnonzero(edges == -1) - 1     # dernier indice (inclus)
 
 sz = None
 if starts.size:
-    k = np.argmax(grid_lin[ends] - grid_lin[starts])
-    sz = (grid_lin[starts[k]], grid_lin[ends[k]])
+    k = np.argmax(grid[ends] - grid[starts])
+    sz = (grid[starts[k]], grid[ends[k]])
 
 # ============================================================
 fig_s, axd = plt.subplot_mosaic(
@@ -90,7 +90,7 @@ ax_info.text(
     transform=ax_info.transAxes, ha="left", va="bottom", fontsize=10,
 )
 
-ax_s.bar(grid_lin, f_stable, width=np.gradient(grid_lin),
+ax_s.bar(grid, f_stable, width=np.gradient(grid),
          color="steelblue", edgecolor="white", linewidth=0.7)
 
 if sz is not None:
@@ -131,7 +131,7 @@ ax_s.set_ylabel("Stable orbit fraction")
 if case.companion:
     ax_s.set_xlim(-1, a_C * (1 + e_C) + 2)
 else:
-    ax_s.set_xlim(-1, a_p_max)
+    ax_s.set_xlim(-0.5, a_p_max)
 ax_s.set_ylim(0, 1.25)
 ax_s.set_yticks(np.linspace(0, 1, 6))
 ax_s.spines[["top", "right"]].set_visible(False)

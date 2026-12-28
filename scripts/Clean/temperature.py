@@ -7,14 +7,15 @@ from datetime import datetime
 from pathlib import Path
 from matplotlib.collections import LineCollection
 from functools import partial
+from matplotlib.ticker import FormatStrFormatter
 
 # ============================================================
 a_p = 2
 system = ct.get("WDS08403+1921", m_p=1e-6, a_p=a_p)
 
 P_p = np.sqrt(a_p**3 / (system.binary.m_A + system.binary.m_B))
-t = 1000
-N_orbits, Resolution_t, N_random_realization = t/P_p, 1000000, 50
+t_max = 100000
+N_orbits, Resolution_t, N_random_realization = t_max / P_p, 100000, 2 #3142453
 random_seed = 2
 
 case1 = ct.Case(binary=True, companion=True, planet=True, physical_luminosity=True, megno=False)
@@ -23,7 +24,7 @@ case3 = ct.Case(binary=True, companion=False, planet=True, physical_luminosity=T
 
 axis = ct.SweepAxis.explicit("planet.orbit.a", [a_p])
 
-for case in (case2, case3):
+for case in (case2,):
     print(f"{case}:")
     def simulate(system, rng):    
         system = ct.random_phases(system, rng)
@@ -44,7 +45,7 @@ for case in (case2, case3):
     T = results.array("T")[0, 0]  - 273.15        # K -> °C, 1re réalisation
     T_mean_j = results.array("T_mean")[0] - 273.15 # moyenne temporelle de la réalisation j
     T_mean = results.mean("T_mean")[0]  - 273.15 # moyenne sur les réalisations
-    Delta_T_mean = np.std(T_mean_j, ddof=1) / np.sqrt(N_random_realization)
+    err_T_mean = np.std(T_mean_j, ddof=1) / np.sqrt(N_random_realization)
     T_std = results.mean("T_std")[0]
 
 # ============================================================
@@ -69,7 +70,7 @@ for case in (case2, case3):
     )
 
 # ============================================================
-    points = np.column_stack([t, f"{T}:.1f"]) # in °C
+    points = np.column_stack((t, T))
     segments = np.stack([points[:-1], points[1:]], axis=1)
     lc = LineCollection(segments, cmap='RdYlBu_r', linewidth=0.7)
     lc.set_array(0.5 * (T[:-1] + T[1:]))   # couleur selon T
@@ -77,7 +78,8 @@ for case in (case2, case3):
     ax_T_t.autoscale_view()
 
     cax = ax_T_t.inset_axes([1.02, 0, 0.02, 1])
-    fig_s.colorbar(lc, cax=cax, label="T (°C)")
+    cbar = fig_s.colorbar(lc, cax=cax, label="T (°C)")
+    cbar.ax.yaxis.set_major_formatter(FormatStrFormatter("%.1f"))
 
     ax_T_t.axhspan(0, 100, color="deepskyblue", alpha=0.1, zorder=0)
     ax_T_t.axhline(T_mean, color="black", linestyle="--", alpha=0.5)
@@ -100,7 +102,7 @@ for case in (case2, case3):
                label="Liquid water temperature\nT = 0–100 °C")]
 
     hlines = [Line2D([], [], color="black", linestyle="--", alpha=0.5,
-                 label=f"Mean equilibrium temperature\n${T_mean:.2f}\pm {Delta_T_mean:.2f}$ °C")]
+                 label=f"Mean equilibrium temperature\n${T_mean:.2f}\pm {err_T_mean:.2f}$ °C")]
 
     ax_legend.legend(handles=zones + hlines, loc="upper center", ncols=2,
                  frameon=False, columnspacing=5, bbox_to_anchor=(0.5, 0.6))
@@ -116,12 +118,11 @@ for case in (case2, case3):
     f"companion: {case.companion}",
     f"planet: {case.planet}",
     f"MEGNO: {case.megno}",
-
     ])
 
     ax_simu_param.axis("off")
     ax_simu_param.text(
-    0, -0.15, simulation_parameter,
+    0, -0, simulation_parameter,
     transform=ax_simu_param.transAxes, ha="left", va="bottom", fontsize=10,
     )
 
@@ -134,6 +135,9 @@ for case in (case2, case3):
     )
 
     outdir.mkdir(parents=True, exist_ok=True)
-    fig_s.savefig(outdir / f"T_t_{case}.png", dpi=300, bbox_inches="tight")
-    
+
+    filepath = outdir / f"T_t_{case}.png"
+
+    fig_s.savefig(filepath, dpi=300, bbox_inches="tight")
+
     plt.show()

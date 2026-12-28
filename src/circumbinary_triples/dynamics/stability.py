@@ -43,18 +43,18 @@ def a_p(system, trajectory, case: Case = Case()):
         a_p = trajectory.a[:, 1, 0]
     return a_p
 
-def Delta_a(system, trajectory, case: Case = Case()):
+def Delta_a_p(system, trajectory, case: Case = Case()):
     if case.binary:
         a_p = trajectory.a[:, 2, 0]
     else:
         a_p = trajectory.a[:, 1, 0]
-    Delta_a = np.max(a_p) - np.min(a_p)
-    return Delta_a
+    Delta_a_p = np.max(a_p) - np.min(a_p)
+    return Delta_a_p
 
-def Delta_e(system, trajectory, case: Case = Case()):
+def Delta_e_p(system, trajectory, case: Case = Case()):
     if case.binary:
         e_p = trajectory.e[:, 2, 0]
     else:
         e_p = trajectory.e[:, 1, 0]
-    Delta_e = np.max(e_p) - np.min(e_p)
-    return Delta_e
+    Delta_e_p = np.max(e_p) - np.min(e_p)
+    return Delta_e_p
