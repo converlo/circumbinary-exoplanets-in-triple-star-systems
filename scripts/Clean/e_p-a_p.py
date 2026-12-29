@@ -14,7 +14,6 @@ points_per_orbit = 50                    # par période la plus courte
 
 sz, delta_sz = (1.40, 6.52), 0.01        # AU, bornes de la SZ
 
-
 N_a_p = 50
 N_random_realization = 1
 random_seed = 2
@@ -38,7 +37,6 @@ def simulate(system, rng):
     return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits,
                          resolution_t=resolution_t, case=case)
 
-# Balayage : seuls les scalaires sont gardés en mémoire
 axis_sz = ct.SweepAxis.lin("planet.orbit.a", sz[0], sz[1], N_a_p)
 
 results_sz = ct.sweep(
@@ -50,7 +48,6 @@ results_sz = ct.sweep(
     n_realizations=N_random_realization, seed=random_seed,
 )
 
-# Série temporelle : mêmes phases que la réalisation 0 du balayage
 results_t = ct.sweep(
     system, ct.SweepAxis.explicit("planet.orbit.a", [a_p]), simulate=simulate,
     observables={
