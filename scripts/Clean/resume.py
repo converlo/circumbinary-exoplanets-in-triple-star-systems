@@ -34,10 +34,9 @@ delta_a_sz = 0.01
 a_PHZ_in = 1.7
 a_PHZ_out = 3.0
 
-HW_in = 1.05
-HW_out = 6.34
+HW_in, HW_out = system.Holman_Wiegert()
 a_MER = 2.4
-a_MER_Gianuzzi = 2.485
+a_MER_Gianuzzi = system.Gianuzzi()
 #a_MTR = 2.4
 
 # ============================================================

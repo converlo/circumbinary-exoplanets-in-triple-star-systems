@@ -160,7 +160,7 @@ class SystemConfig:
             luminosity(self.companion.m_C),
         ])
 
-    def holman_wiegert(self) -> tuple[float, float]:
+    def Holman_Wiegert(self) -> tuple[float, float]:
         """Return approximate inner and outer stability limits (AU).
 
         Returns
@@ -203,6 +203,24 @@ class SystemConfig:
         )
 
         return a_min, a_max
+
+    def Gianuzzi(self) -> float:
+        """Return Minimum Eccentricity variation Region (MER) predicted by Giazunni et al.(2026)
+
+        Returns
+        -------
+            a_MER_Gianuzzi : float
+        """
+        binary, companion = self.binary, self.companion
+        e_AB, e_C = binary.orbit.e, companion.orbit.e
+
+        if e_AB == 0 or e_C == 0:
+            raise ValueError("Eq. (2) requires non-zero e_AB and e_C.")
+
+        mass_term = binary.m_A * binary.m_B / (self.mAB * companion.m_C)
+
+        return float(np.sqrt(binary.orbit.a * companion.orbit.a)
+                     * (mass_term * e_AB / e_C) ** (1 / 6))
 
 @dataclass(frozen=True)
 class Trajectory:
