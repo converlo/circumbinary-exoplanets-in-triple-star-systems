@@ -8,7 +8,7 @@ from pathlib import Path
 from functools import partial
 
 # ============================================================
-a_p = 2
+a_p = 10
 m_p = 1e-6  
 system = ct.get("WDS08403+1921", m_p=m_p, a_p=a_p)
 
@@ -18,7 +18,7 @@ e_AB, e_C = system.binary.orbit.e, system.companion.orbit.e
 sz, delta_sz = (1.40, 6.52), 0.01
 HW_in, HW_out = system.Holman_Wiegert()
 
-N_random_realization = 2
+N_random_realization = 50
 random_seed = 2
 
 case = ct.Case(binary=True, companion=True, planet=True,
@@ -26,20 +26,25 @@ case = ct.Case(binary=True, companion=True, planet=True,
 
 r_max_A, r_max_B, r_min_C = system.muB * system.binary.orbit.a * (1 + system.binary.orbit.e), system.muA * system.binary.orbit.a * (1 + system.binary.orbit.e), system.companion.orbit.a * (1 - system.companion.orbit.e)
 a_S_A, a_S_B, a_S_C = system.binary.orbit.a * (0.464 - 0.380*system.muB - 0.631*system.binary.orbit.e + 0.586*system.muB*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muB*system.binary.orbit.e**2), system.binary.orbit.a * (0.464 - 0.380*system.muA - 0.631*system.binary.orbit.e + 0.586*system.muA*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muA*system.binary.orbit.e**2), system.companion.orbit.a * (0.464 - 0.380*(1 - system.muC) - 0.631*system.companion.orbit.e + 0.586*(1 - system.muC)*system.companion.orbit.e + 0.150*system.companion.orbit.e**2 - 0.198*(1 - system.muC)*system.companion.orbit.e**2) 
-a_p_min, a_p_max, N_a_p = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C, 2
+a_p_min, a_p_max, N_a_p = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C, 30
 
-t_max = 1e2
-resolution_t = 100
-N_orbits = t_max / system.period("planet") 
+t_max = 1e5
+resolution_t = 10000
 points_per_orbit = 50
+integrator = "IAS15"
 
 # ============================================================
 def simulate(system, rng):
     system = ct.random_phases(system, rng)
-    sim = ct.sim_parameters(ct.build_system(system, case=case), integrator="IAS15")
-    return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits,
+    sim = ct.sim_parameters(ct.build_system(system, case=case), integrator=integrator)
+    dt_max = sim.dt                          # P_short / n_dt, fixé par sim_parameters
+    dt_out = t_max / (resolution_t - 1)      # intervalle entre deux sorties
+    sim.dt = dt_out / np.ceil(dt_out / dt_max)
+    n_orbits = t_max / system.period("planet")
+    return ct.trajectory(sim=sim, system=system, n_orbits=n_orbits,
                          resolution_t=resolution_t, case=case)
 
+"""
 axis = ct.SweepAxis.lin("planet.orbit.a", a_p_min, a_p_max, N_a_p)
 grid = np.array(axis.values)
 step = grid[1] - grid[0]
@@ -51,7 +56,8 @@ results_megno = ct.sweep(
     },
     n_realizations=N_random_realization, seed=random_seed,
 )
-
+final_megno_mean = np.mean(results_megno.array("final MEGNO"), axis=1)
+"""
 results_megno_t = ct.sweep(
     system, ct.SweepAxis.explicit("planet.orbit.a", [a_p]), simulate=simulate,
     observables={
@@ -60,8 +66,6 @@ results_megno_t = ct.sweep(
     },
     n_realizations=1, seed=random_seed,
 )
-
-final_megno_mean = np.mean(results_megno.array("final MEGNO"), axis=1)
 
 t = results_megno_t.array("t")[0, 0]
 megno = results_megno_t.array("MEGNO")[0, 0]
@@ -82,6 +86,7 @@ header = (f"{system.name} system\n"
 parameters = [
     rf"$t_{{\mathrm{{max}}}}$ = {sci(t_max)} yr",
     rf"$N_t$ = {int(resolution_t)}",
+    rf"integrator = {integrator}",
     rf"random phase seed = {random_seed}",
     f"binary: {case.binary}",
     f"companion: {case.companion}",
@@ -110,7 +115,7 @@ def param_panel(ax, lines):
     ax.text(0, -0.15, "\n".join(lines), transform=ax.transAxes,
             ha="left", va="bottom", fontsize=10)
 
-
+"""
 # --- Figure 1 : MEGNO final en fonction de a_p ---------------
 fig_a, axd = make_figure(header)
 ax = axd["main"]
@@ -181,7 +186,7 @@ param_panel(axd["param"], [
     rf"$N_{{\mathrm{{realizations}}}}$ = {N_random_realization}",
     *parameters,
 ])
-
+"""
 # --- Figure 2 : MEGNO en fonction du temps -------------------
 fig_t, axd = make_figure(header + rf"  ;  $a_p={a_p:.2f}$ AU")
 ax = axd["main"]
@@ -208,10 +213,10 @@ outdir = (
     / f"megno_{stamp}"
 )
 
-save = False
+save = True
 if save:
     outdir.mkdir(parents=True, exist_ok=True)
-    fig_a.savefig(outdir / f"megno_a_p_{suffix}.png", dpi=300, bbox_inches="tight")
+    #fig_a.savefig(outdir / f"megno_a_p_{suffix}.png", dpi=300, bbox_inches="tight")
     fig_t.savefig(outdir / f"megno_t_{suffix}.png", dpi=300, bbox_inches="tight")
 else :
     plt.show()

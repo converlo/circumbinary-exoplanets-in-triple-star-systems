@@ -12,9 +12,9 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Annulus, Patch
 
 # ============================================================
-a_p = 2
-m_p = 1e-6
-t_max = 100000 # yr
+a_p = 12
+m_p = 1e-3
+t_max = 100
 points_per_binary_orbit = 50
 sz, delta_sz = [1.40, 6.52], 0.01
 
@@ -24,17 +24,18 @@ system = ct.get("WDS08403+1921", m_p=m_p, a_p=a_p)
 case = ct.Case(binary=False, companion=True, planet=True, 
                physical_luminosity=True, megno=False)
 
-P_p = np.sqrt(a_p**3 / (system.mAB + m_p))
-P_bin = np.sqrt(system.binary.orbit.a**3 / system.mAB)
-
+P_p = system.period("planet")
 N_orbits = t_max / P_p
-P_short = P_bin if case.binary else P_p
-resolution_t = int(np.ceil(t_max / P_short * points_per_binary_orbit)) + 1
+integrator = "IAS15"
+resolution_t = 100000
 
 # ============================================================
 def simulate(system, rng):    
     system = ct.random_phases(system, rng)
-    sim = ct.sim_parameters(ct.build_system(system, case=case), n_dt=100, integrator = "whfast")
+    sim = ct.sim_parameters(ct.build_system(system, case=case), n_dt=100, integrator = integrator)
+    dt_max = sim.dt                          # P_short / n_dt, fixé par sim_parameters
+    dt_out = t_max / (resolution_t - 1)      # intervalle entre deux sorties
+    sim.dt = dt_out / np.ceil(dt_out / dt_max)
     return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits, resolution_t=resolution_t, case=case)
 
 axis = ct.SweepAxis.explicit("planet.orbit.a", [a_p])
@@ -90,7 +91,7 @@ def fading_line(ax, xy, color):
     """Trace une trajectoire dont l'opacité croît avec le temps."""
     segments = np.stack([xy[:-1], xy[1:]], axis=1)
     rgba = np.tile(plt.matplotlib.colors.to_rgba(color), (len(segments), 1))
-    rgba[:, 3] = np.linspace(0.08, 0.8, len(segments))
+    rgba[:, 3] = np.linspace(0.5, 0.9, len(segments))
     ax.add_collection(LineCollection(segments, colors=rgba, linewidths=0.2))
     ax.plot(*xy[-1], "o", color=color, ms=3, zorder=5)
 
@@ -171,6 +172,7 @@ rf"$t = {t_max}\,\mathrm{{yr}}$",
 rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits:.2f}",
 rf"$N_t$ = {resolution_t}",
 rf"random phase seed = {random_seed}",
+    rf"integrator = {integrator}",
 f"binary: {case.binary}",
 f"companion: {case.companion}",
 f"planet: {case.planet}",
@@ -186,7 +188,7 @@ axes["param"].text(
 stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{system.name}") / f"trajectory_{stamp}"
 
-save = True
+save = 0
 if save:
     outdir.mkdir(parents=True, exist_ok=True)
     if case.binary and case.companion :

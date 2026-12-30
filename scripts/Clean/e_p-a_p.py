@@ -22,16 +22,17 @@ system = ct.get("WDS08403+1921", m_p=m_p, a_p=a_p)
 case = ct.Case(binary=True      , companion=True, planet=True,
                physical_luminosity=True, megno=False)
 
+resolution_t = 100000
 
-P_planet = system.period("planet")
-P_short = system.period("binary") if case.binary else P_planet
-resolution_t = int(np.ceil(t_max / P_short * points_per_orbit)) + 1
-N_orbits = t_max / P_planet
 
 # ============================================================
 def simulate(system, rng):
     system = ct.random_phases(system, rng)
     sim = ct.sim_parameters(ct.build_system(system, case=case), integrator="whfast")
+    N_orbits = t_max / system.period("planet")
+    dt_max = sim.dt                          # P_short / n_dt, fixé par sim_parameters
+    dt_out = t_max / (resolution_t - 1)      # intervalle entre deux sorties
+    sim.dt = dt_out / np.ceil(dt_out / dt_max)
     return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits,
                          resolution_t=resolution_t, case=case)
 

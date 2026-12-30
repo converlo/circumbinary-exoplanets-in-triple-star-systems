@@ -13,9 +13,8 @@ from matplotlib.ticker import FormatStrFormatter
 a_p = 2
 system = ct.get("WDS08403+1921", m_p=1e-6, a_p=a_p)
 
-P_p = np.sqrt(a_p**3 / (system.binary.m_A + system.binary.m_B))
 t_max = 100000
-N_orbits, Resolution_t, N_random_realization = t_max / P_p, 100000, 2 #3142453
+resolution_t, N_random_realization = 100000, 2 #3142453
 random_seed = 2
 
 case1 = ct.Case(binary=True, companion=True, planet=True, physical_luminosity=True, megno=False)
@@ -28,8 +27,12 @@ for case in (case2,):
     print(f"{case}:")
     def simulate(system, rng):    
         system = ct.random_phases(system, rng)
+        N_orbits = t_max / system.period("planet")
         sim = ct.sim_parameters(ct.build_system(system, case=case), n_dt=100, integrator = "whfast")
-        return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits, resolution_t=Resolution_t, case=case)
+        dt_max = sim.dt                          # P_short / n_dt, fixé par sim_parameters
+        dt_out = t_max / (resolution_t - 1)      # intervalle entre deux sorties
+        sim.dt = dt_out / np.ceil(dt_out / dt_max)
+        return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits, resolution_t=resolution_t, case=case)
 
     observables = {
         "t": ct.t,
@@ -65,7 +68,7 @@ for case in (case2,):
 
     ax_info.text(
     0, 0.8, f"{system.name} system\n"
-    rf"Earth-like planet  $m_p=10^{{-6}}\,\mathrm{{M}}_\odot$  ;  $a_p = {a_p:.2f}\,\mathrm{{AU}}$  ;  $P_p = {P_p:.2f}\,\mathrm{{yr}}$  ;  $A=0.3$",
+    rf"Earth-like planet  $m_p=10^{{-6}}\,\mathrm{{M}}_\odot$  ;  $a_p = {a_p:.2f}\,\mathrm{{AU}}$  ;  $P_p = {system.period("planet"):.2f}\,\mathrm{{yr}}$  ;  $A=0.3$",
     transform=ax_info.transAxes, ha="left", va="bottom", fontsize=10
     )
 
@@ -87,8 +90,8 @@ for case in (case2,):
     ax_T_t.set_xlabel("t (yr)")
     ax_top = ax_T_t.secondary_xaxis(
     "top",
-    functions=(lambda x: x / P_p,     # années -> périodes planétaires
-               lambda n: n * P_p),    # périodes -> années
+    functions=(lambda x: x / system.period("planet"),     # années -> périodes planétaires
+               lambda n: n * system.period("planet")),    # périodes -> années
     )
     ax_top.set_xlabel(r"$t / P_p$")
 
@@ -110,8 +113,8 @@ for case in (case2,):
     # ============================================================
     simulation_parameter = "\n".join([
     rf"$a_p = {a_p}\,\mathrm{{AU}}$",
-    rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits:.2f}",
-    rf"$N_t$ = {Resolution_t}",
+    rf"$N_{{\mathrm{{orbits}}}}$ = {t_max/system.period("planet"):.2f}",
+    rf"$N_t$ = {resolution_t}",
     rf"$N_{{\mathrm{{realizations}}}}$ = {N_random_realization}",
     rf"random phase seed = {random_seed}",
     f"binary: {case.binary}",

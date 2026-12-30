@@ -28,7 +28,7 @@ a_S_A, a_S_B, a_S_C = system.binary.orbit.a * (0.464 - 0.380*system.muB - 0.631*
 #a_p_min, a_p_max, N = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C, 30
 a_p_min, a_p_max, N = 1, 2, 30
 step = (a_p_max - a_p_min) / (N-1)
-N_orbits, Resolution_t, N_random_realization = 10000, 10000, 2
+N_orbits, resolution_t, N_random_realization = 10000, 10000, 2
 random_seed = 2
 
 case = ct.Case(binary=True, companion=False, planet=True, megno=False)
@@ -36,7 +36,10 @@ case = ct.Case(binary=True, companion=False, planet=True, megno=False)
 def simulate(system, rng):    
     system = ct.random_phases(system, rng)
     sim = ct.sim_parameters(ct.build_system(system, case=case), integrator = "whfast")
-    return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits, resolution_t=Resolution_t, case=case)
+    dt_max = sim.dt
+    dt_out = N_orbits * system.period("planet") / (resolution_t - 1)
+    sim.dt = dt_out / np.ceil(dt_out / dt_max)
+    return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits, resolution_t=resolution_t, case=case)
 
 observables = {
     "Stability": partial(ct.is_stable, case=case),
@@ -183,7 +186,7 @@ for handles, x, y in zip((points, zones, vlines), (-0.05, 0.5, 0.5), (0.7, 0.7, 
 
 simulation_parameter = "\n".join([
     rf"$N_{{\mathrm{{orbits}}}}$ = {N_orbits}",
-    rf"$N_t$ = {Resolution_t}",
+    rf"$N_t$ = {resolution_t}",
     rf"$N_{{\mathrm{{realizations}}}}$ = {N_random_realization}",
     rf"random phase seed = {random_seed}",
     f"binary: {case.binary}",

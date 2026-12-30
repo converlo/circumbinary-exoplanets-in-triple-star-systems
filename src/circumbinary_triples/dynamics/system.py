@@ -56,7 +56,11 @@ def trajectory(sim, system, n_orbits=10, resolution_t=100, case: Case = Case()) 
     n_central = 2 if case.binary else 1
 
     for k, t in enumerate(times):
-        sim.integrate(t, exact_finish_time=0)
+        if str(sim.integrator) == "ias15":
+            sim.integrate(t, exact_finish_time=1)
+        else:
+            sim.integrate(t, exact_finish_time=0)
+            
         t_real[k] = sim.t
 
         com = sim.com(0, n_central)
