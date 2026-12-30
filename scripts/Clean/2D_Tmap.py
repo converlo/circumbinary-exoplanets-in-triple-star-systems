@@ -7,26 +7,30 @@ from datetime import datetime
 from pathlib import Path
 
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 # ============================================================
 m_p = 1e-6
 
-N_orbits = 100          # périodes planétaires intégrées, converge après 1000 périodes pour la température moyenne et les variations moyennes sur l'orbite planétaire
+N_orbits = 1000          # périodes planétaires intégrées, converge après 1000 périodes pour la température moyenne et les variations moyennes sur l'orbite planétaire
 resolution_t = 5000     # instantanés par intégration, facteur 5 suffisant pour échantillonner la température et les variations moyennes sur l'orbite planétaire
-N_real = 5             # réalisations de phases par a_p
+N_real = 30            # réalisations de phases par a_p
 seed = 2
 integrator = "whfast"
 
 N = 30
-a_min, a_max = 1.5, 6                     # from stability simulation
+a_min, a_max = 1.40, 6.52                     # from stability simulation
 albedo_min, albedo_max = 0.1, 0.7    # Bond albedo from highly absorbing ocean planet (0.1) to highly reflective icy/cloudy planet (0.7)
 
 T_freeze, T_boil = 273.15, 373.15
 
-save = 0
+save = 1
 
 system = ct.get("WDS08403+1921", m_p=m_p)
 case = ct.Case()
+
+a_MER_Gianuzzi = system.Gianuzzi()
+a_MER = 2.4
 
 # ============================================================
 def simulate(system, rng):
@@ -80,34 +84,37 @@ T_max_grid = np.outer(albedo_correction, np.nanmax(T_max_real, axis=1))
 #mask_AHZ = (T_mean_grid >= T_freeze) & (T_mean_grid <= T_boil)
 mask_PHZ = (T_min_grid >= T_freeze) & (T_max_grid <= T_boil)
 
-zones = [
-    (mask_PHZ, "dashed", "PHZ"),
-]
-
 # ============================================================
 # Figure 1 : temperature map
 fig1, axes1 = plt.subplots(1, 2, figsize=(20, 5), sharey=True)
 
 maps = [
-    (T_mean_grid - T_freeze, "RdYlBu_r", "Mean Temperature"),
-    (T_std_grid, "inferno", "Std Temperature"),
+    (T_mean_grid - T_freeze, "RdYlBu_r", "Mean Equilibrium Temperature", r"<T> (°C)"),
+    (T_std_grid, "inferno", "Temperature Variation", r"$\sigma_T$ (°C)"),
 ]
 
 handles = [
-    Line2D([], [], color="deepskyblue", lw=1, linestyle=style, label=label)
-    for _, style, label in zones
+    #Line2D([], [], color="deepskyblue", lw=1, linestyle="dashed", label="PHZ"),
+    Line2D([], [], color="red", lw=1, linestyle="dashed", label="Predicted MER (Gianuzzi et al. 2026)"),
+    Line2D([], [], color="deepskyblue", lw=1, linestyle="dashed", label="MER"),
+    Patch(color="deepskyblue", alpha=0.2, label="PHZ")
 ]
 
-for ax, (data, cmap, title) in zip(axes1, maps):
+for ax, (data, cmap, title, label) in zip(axes1, maps):
     mesh = ax.pcolormesh(axis_a.values, albedo_values, data, shading="auto", cmap=cmap)
-    fig1.colorbar(mesh, ax=ax, label=f"{title} (°C)")
+    fig1.colorbar(mesh, ax=ax, label=label)
 
-    for mask, style, _ in zones:
-        ax.contour(axis_a.values, albedo_values, mask.astype(float), levels=[0.5],
-                   colors="deepskyblue", linewidths=1, linestyles=style)
+    
+    ax.contourf(axis_a.values, albedo_values, mask_PHZ.astype(float),
+            levels=[0.5, 1.5], colors=["deepskyblue"], alpha=0.2)
+    #ax.contour(axis_a.values, albedo_values, mask_PHZ, levels=[0.5], colors="deepskyblue", linewidths=1, linestyles="dashed")
+    ax.vlines(a_MER_Gianuzzi, ymin=0.1, ymax=0.7, color="red", linewidths=1, linestyles="--", label="MER_Gianuzzi")
+    ax.vlines(a_MER, ymin=0.1, ymax=0.7, color="deepskyblue", linewidths=1, linestyles="--", label="MER")
+
+    
 
     ax.set_title(title)
-    ax.set_xlabel(r"Planet semi-major axis $a_p$ (au)")
+    ax.set_xlabel(r"$a_p$ (au)")
     ax.set_ylabel("Bond albedo $A$")
     ax.set_box_aspect(1)
     ax.legend(handles=handles, loc="upper right")
@@ -124,10 +131,20 @@ info = "\n".join([
     rf"$m_p$ = {system.planet.m_p:.6e} M_sun",
 ])
 
-for fig in (fig1,): #fig2
-    fig.subplots_adjust(right=0.7)
-    fig.text(0.80, 0.5, info, va="center", ha="left", fontsize=10,
-             bbox=dict(facecolor="white", edgecolor="black"))
+
+fig1.subplots_adjust(right=0.7)
+fig1.text(0.80, 0.5, info, va="center", ha="left", fontsize=10)
+
+fig1.subplots_adjust(top=0.82)
+
+fig1.text(
+    0.125, 0.98,
+    f"{system.name} system\n"
+    rf"$m_p={system.planet.m_p:.1e}\,\mathrm{{M}}_\odot$  ;  "
+    rf"$a_p = {a_min}$–${a_max}\,\mathrm{{AU}}$  ;  "
+    rf"$A = {albedo_min}$–${albedo_max}$",
+    ha="left", va="top", fontsize=10,
+)
 
 # ============================================================
 stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -135,7 +152,6 @@ outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{system.name}")
 
 if save:
     outdir.mkdir(parents=True, exist_ok=True)
-    for fig, label in ((fig1, "T_maps"),): # (fig2, "T_phase_std")
-        fig.savefig(outdir / f"{label}.png", dpi=300, bbox_inches="tight")
+    fig1.savefig(outdir / f"T_maps.png", dpi=300, bbox_inches="tight")
 else:
     plt.show()
