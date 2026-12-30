@@ -7,9 +7,6 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 # ============================================================
-# SYSTEM
-# ============================================================
-
 system = ct.get("WDS08403+1921")
 
 a_AB = system.binary.orbit.a
@@ -24,9 +21,6 @@ e_AB = system.binary.orbit.e
 e_C = system.companion.orbit.e
 
 # ============================================================
-# BOUNDS (AU)
-# ============================================================
-
 a_SZ_in = 1.40 # ±0.01
 a_SZ_out = 6.52 # ±0.01
 delta_a_sz = 0.01
@@ -39,10 +33,9 @@ a_MER = 2.4
 a_MER_Gianuzzi = system.Gianuzzi()
 #a_MTR = 2.4
 
-# ============================================================
-# FIGURE LAYOUT
-# ============================================================
+save = 1
 
+# ============================================================
 fig = plt.figure(figsize=(15, 4))
 
 gs = fig.add_gridspec(
@@ -52,9 +45,6 @@ gs = fig.add_gridspec(
 )
 
 # ============================================================
-# TITLE AND SYSTEM INFORMATION
-# ============================================================
-
 ax_info = fig.add_subplot(gs[0])
 ax_info.axis("off")
 
@@ -74,9 +64,6 @@ ax_info.text(
 )
 
 # ============================================================
-# MAIN PLOT
-# ============================================================
-
 ax = fig.add_subplot(gs[1])
 
 # Stability zone
@@ -92,7 +79,7 @@ ax.axvspan(
 ax.axvspan(
     a_PHZ_in, a_PHZ_out,
 #    ymin=0, ymax=0.35,
-    color="blue",
+    color="deepskyblue",
     alpha=0.20,
     label="Permanent Habitable Zone"
 )
@@ -186,9 +173,6 @@ ax.spines["right"].set_visible(False)
 ax.spines["top"].set_visible(False)
 
 # ============================================================
-# LEGEND
-# ============================================================
-
 ax_legend = fig.add_subplot(gs[2])
 ax_legend.axis("off")
 
@@ -206,7 +190,7 @@ a_SZ_out = 6.52 # ±0.01
 # Zones
 zones = [
     Patch(facecolor="green", alpha=0.20, label=f"Stability Zone (SZ) \n $a_{{SZ,in}} = {a_SZ_in:.2f}\pm{delta_a_sz:.2f}\,\mathrm{{AU}}$  ;  $a_{{SZ,out}} = {a_SZ_out:.2f}\pm{delta_a_sz:.2f}\,\mathrm{{AU}}$"),
-    Patch(facecolor="blue", alpha=0.20, label="Permanent Habitable Zone (PHZ)")
+    Patch(facecolor="deepskyblue", alpha=0.20, label="Permanent Habitable Zone (PHZ)")
 ]
 
 # Vertical lines
@@ -229,9 +213,6 @@ for handles, x in zip([points, zones, vlines], [0.17, 0.50, 0.83]):
     ax_legend.add_artist(legend)
 
 # ============================================================
-# SAVE FIGURE
-# ============================================================
-
 stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
 outdir = (
@@ -239,11 +220,11 @@ outdir = (
     / f"resume_{stamp}"
 )
 
-outdir.mkdir(parents=True, exist_ok=True)
-
-fig.savefig(
-    outdir / "resume.png",
-    dpi=300,
-)
-
-# plt.show()
+if save:
+    outdir.mkdir(parents=True, exist_ok=True)
+    fig.savefig(
+        outdir / "resume.png",
+        dpi=300,
+    )
+else:
+    plt.show()

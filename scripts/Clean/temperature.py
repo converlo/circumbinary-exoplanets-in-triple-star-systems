@@ -17,6 +17,9 @@ t_max = 100000
 resolution_t, N_random_realization = 100000, 2 #3142453
 random_seed = 2
 
+save = 1
+
+# ============================================================
 case1 = ct.Case(binary=True, companion=True, planet=True, physical_luminosity=True, megno=False)
 case2 = ct.Case(binary=False, companion=True, planet=True, physical_luminosity=True, megno=False)
 case3 = ct.Case(binary=True, companion=False, planet=True, physical_luminosity=True, megno=False)
@@ -136,11 +139,8 @@ for case in (case2,):
     Path(f"/Users/loic/repository/circumbinary_triples/data/{system.name}")
     / f"T_t_{case}_{stamp}"
     )
-
-    outdir.mkdir(parents=True, exist_ok=True)
-
-    filepath = outdir / f"T_t_{case}.png"
-
-    fig_s.savefig(filepath, dpi=300, bbox_inches="tight")
-
-    plt.show()
+    if save:
+        outdir.mkdir(parents=True, exist_ok=True)
+        fig_s.savefig(outdir / f"T_t_{case}.png", dpi=300, bbox_inches="tight")
+    else:
+        plt.show()

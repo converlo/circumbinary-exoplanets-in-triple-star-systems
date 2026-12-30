@@ -15,7 +15,7 @@ from matplotlib.patches import Annulus, Patch
 # ============================================================
 a_p = 12
 m_p = 1e-3
-t_max = 100
+t_max = 1000
 points_per_binary_orbit = 50
 sz, delta_sz = [1.40, 6.52], 0.01
 
@@ -28,13 +28,15 @@ trail_stride = 10       # 1 point sur 10 pour les traînées (fluidité)
 trail_years = None      # None = traînée complète, sinon durée visible en années
 
 system = ct.get("WDS08403+1921", m_p=m_p, a_p=a_p)
-case = ct.Case(binary=False, companion=True, planet=True, 
-               physical_luminosity=True, megno=False)
+case = ct.Case(binary=1, companion=0, planet=1, 
+               physical_luminosity=1, megno=0)
 
 P_p = system.period("planet")
 N_orbits = t_max / P_p
 integrator = "ias15"
 resolution_t = 100000
+
+save = 0
 
 # ============================================================
 def simulate(system, rng):    
@@ -223,7 +225,6 @@ ani = animation.FuncAnimation(fig, update, frames=frames,
 stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{system.name}") / f"trajectory_{stamp}"
 
-save = 1
 if save:
     outdir.mkdir(parents=True, exist_ok=True)
     suffix = "c" if case.companion and not case.binary else "f"

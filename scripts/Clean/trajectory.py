@@ -26,8 +26,10 @@ case = ct.Case(binary=False, companion=True, planet=True,
 
 P_p = system.period("planet")
 N_orbits = t_max / P_p
-integrator = "IAS15"
+integrator = "ias15"
 resolution_t = 100000
+
+save = 1
 
 # ============================================================
 def simulate(system, rng):    
@@ -188,7 +190,6 @@ axes["param"].text(
 stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 outdir = Path(f"/Users/loic/repository/circumbinary_triples/data/{system.name}") / f"trajectory_{stamp}"
 
-save = 0
 if save:
     outdir.mkdir(parents=True, exist_ok=True)
     if case.binary and case.companion :

@@ -33,6 +33,8 @@ resolution_t = 10000
 points_per_orbit = 50
 integrator = "IAS15"
 
+save = 0
+
 # ============================================================
 def simulate(system, rng):
     system = ct.random_phases(system, rng)
@@ -213,7 +215,6 @@ outdir = (
     / f"megno_{stamp}"
 )
 
-save = True
 if save:
     outdir.mkdir(parents=True, exist_ok=True)
     #fig_a.savefig(outdir / f"megno_a_p_{suffix}.png", dpi=300, bbox_inches="tight")

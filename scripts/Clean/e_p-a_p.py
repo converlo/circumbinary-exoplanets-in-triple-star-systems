@@ -24,6 +24,7 @@ case = ct.Case(binary=True      , companion=True, planet=True,
 
 resolution_t = 100000
 
+save = 0
 
 # ============================================================
 def simulate(system, rng):
@@ -199,7 +200,6 @@ outdir = (
     / f"e_p-a_p_{stamp}"
 )
 
-save = True
 if save:
     outdir.mkdir(parents=True, exist_ok=True)
     fig_sz.savefig(outdir / f"Delta_sz_{suffix}.png", dpi=300, bbox_inches="tight")

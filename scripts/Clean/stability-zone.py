@@ -21,16 +21,19 @@ e_AB = system.binary.orbit.e
 e_C = system.companion.orbit.e
 
 # ============================================================
-
 r_max_A, r_max_B, r_min_C = system.muB * system.binary.orbit.a * (1 + system.binary.orbit.e), system.muA * system.binary.orbit.a * (1 + system.binary.orbit.e), system.companion.orbit.a * (1 - system.companion.orbit.e)
 a_S_A, a_S_B, a_S_C = system.binary.orbit.a * (0.464 - 0.380*system.muB - 0.631*system.binary.orbit.e + 0.586*system.muB*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muB*system.binary.orbit.e**2), system.binary.orbit.a * (0.464 - 0.380*system.muA - 0.631*system.binary.orbit.e + 0.586*system.muA*system.binary.orbit.e + 0.150*system.binary.orbit.e**2 - 0.198*system.muA*system.binary.orbit.e**2), system.companion.orbit.a * (0.464 - 0.380*(1 - system.muC) - 0.631*system.companion.orbit.e + 0.586*(1 - system.muC)*system.companion.orbit.e + 0.150*system.companion.orbit.e**2 - 0.198*(1 - system.muC)*system.companion.orbit.e**2) 
 
 #a_p_min, a_p_max, N = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C, 30
 a_p_min, a_p_max, N = 1, 2, 30
 step = (a_p_max - a_p_min) / (N-1)
+
 N_orbits, resolution_t, N_random_realization = 10000, 10000, 2
 random_seed = 2
 
+save = 0
+
+# ============================================================
 case = ct.Case(binary=True, companion=False, planet=True, megno=False)
 
 def simulate(system, rng):    
@@ -213,7 +216,6 @@ outdir = (
     / f"sz_{stamp}"
 )
 
-save = True
 if save:
     outdir.mkdir(parents=True, exist_ok=True)
     fig_s.savefig(outdir / "sz.png", dpi=300,bbox_inches="tight")
