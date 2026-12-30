@@ -29,7 +29,7 @@ a_S_A, a_S_B, a_S_C = system.binary.orbit.a * (0.464 - 0.380*system.muB - 0.631*
 a_p_min, a_p_max, N_a_p = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C, 2
 
 t_max = 1e2
-resolution_t = 10000
+resolution_t = 100
 N_orbits = t_max / system.period("planet") 
 points_per_orbit = 50
 
@@ -118,7 +118,7 @@ ax = axd["main"]
 all_values = results_megno.array("final MEGNO")          # (N_a_p, N_real)
 ax.plot(np.repeat(grid, all_values.shape[1]), all_values.ravel(),
         ".", color="grey", alpha=0.4, ms=4)
-ax.plot(grid, final_megno_mean, "o-", color="steelblue", lw=1, ms=5)
+ax.plot(grid, final_megno_mean, color="steelblue", lw=1)
 ax.axhline(2, color="black", linestyle=":", lw=1)
 
 # échelle log, en laissant libre le haut du cadre pour le bandeau
@@ -145,8 +145,8 @@ for name, (x, color) in stars.items():
     ax.text(x, y_star + 0.04, name, ha="center", va="bottom", transform=band)
 
 ax.set_xlim(-1, a_C * (1 + e_C) + 2)
-ax.set_xlabel(r"Initial $a_p$ from binary's barycenter (AU)")
-ax.set_ylabel(rf"$\langle Y \rangle$ at $t = {sci(t_max)}$ yr")
+ax.set_xlabel(r"$a_p$ (AU)")
+ax.set_ylabel(rf"$\langle Y \rangle (t = {sci(t_max)}$ yr)")
 
 star_labels = {
     "A": rf"$m_A={system.binary.m_A}\,\mathrm{{M}}_\odot$",
@@ -193,10 +193,8 @@ ax.set_ylabel(r"$\langle Y \rangle (t)$")
 ax.grid(True, alpha=0.3)
 
 axd["legend"].legend(handles=[
-    Line2D([], [], color="steelblue",
-           label=rf"$\langle Y \rangle(t = {sci(t_max)})$ = {megno[-1]:.3f}"),
-    Line2D([], [], color="black", linestyle=":", label="Regular orbit"),
-], loc="center", frameon=False)
+    Line2D([], [], color="black", linestyle=":", label=r"$\langle Y \rangle = 2$"),
+], loc="center", frameon=False, bbox_to_anchor=(0.5, 0.3))
 param_panel(axd["param"], ["realization 0", *parameters])
 
 
