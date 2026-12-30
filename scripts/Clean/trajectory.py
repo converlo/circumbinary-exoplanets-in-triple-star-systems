@@ -95,7 +95,7 @@ def fading_line(ax, xy, color):
     ax.plot(*xy[-1], "o", color=color, ms=3, zorder=5)
 
 # ============================================================
-a_hw_in, a_hw_out = system.holman_wiegert()
+a_hw_in, a_hw_out = system.Holman_Wiegert()
 hw = []
 
 if case.binary:

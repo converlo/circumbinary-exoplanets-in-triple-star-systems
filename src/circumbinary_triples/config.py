@@ -222,6 +222,27 @@ class SystemConfig:
         return float(np.sqrt(binary.orbit.a * companion.orbit.a)
                      * (mass_term * e_AB / e_C) ** (1 / 6))
 
+    def period(self, body: str = "planet") -> float:
+        """Return the Keplerian orbital period (years) of one orbit.
+
+        Parameters
+        ----------
+        body : {"planet", "binary", "companion"}
+            Orbit to consider. Masses follow the Jacobi hierarchy
+            ((A, B), planet), companion.
+        """
+        if body == "binary":
+            a, mass = self.binary.orbit.a, self.mAB
+        elif body == "planet":
+            a, mass = self.planet.orbit.a, self.mAB + self.planet.m_p
+        elif body == "companion":
+            a = self.companion.orbit.a
+            mass = self.mAB + self.planet.m_p + self.companion.m_C
+        else:
+            raise ValueError(f"Unknown body: {body!r}")
+
+        return float(np.sqrt(a**3 / mass))
+
 @dataclass(frozen=True)
 class Trajectory:
     t: np.ndarray      # (n_times,) temps réels atteints, en années
@@ -229,7 +250,7 @@ class Trajectory:
     v: np.ndarray
     e: np.ndarray
     a: np.ndarray
-    megno: float | None = None
+    megno: np.ndarray | None = None
 
 
 @dataclass(frozen=True)

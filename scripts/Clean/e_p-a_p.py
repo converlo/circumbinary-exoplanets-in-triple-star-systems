@@ -22,11 +22,9 @@ system = ct.get("WDS08403+1921", m_p=m_p, a_p=a_p)
 case = ct.Case(binary=True      , companion=True, planet=True,
                physical_luminosity=True, megno=False)
 
-def period(a, mass):
-    return np.sqrt(a**3 / mass) 
 
-P_planet = period(system.planet.orbit.a, system.mAB + system.planet.m_p)
-P_short = period(system.binary.orbit.a, system.mAB) if case.binary else P_planet
+P_planet = system.period("planet")
+P_short = system.period("binary") if case.binary else P_planet
 resolution_t = int(np.ceil(t_max / P_short * points_per_orbit)) + 1
 N_orbits = t_max / P_planet
 
@@ -73,7 +71,7 @@ t = results_t.array("t")[0, 0]
 a_t = results_t.array("a_p")[0, 0]
 e_t = results_t.array("e_p")[0, 0]
 
-P_p = period(a_p, system.mAB + m_p)
+P_p = system.period("planet")
 
 idx_min = np.argmin(Delta_e_mean)
 a_MER = grid[idx_min]

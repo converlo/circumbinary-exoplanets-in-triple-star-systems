@@ -49,6 +49,7 @@ def trajectory(sim, system, n_orbits=10, resolution_t=100, case: Case = Case()) 
     v = np.zeros((len(times), sim.N, 3))
     e = np.zeros((len(times), sim.N, 1))
     a = np.zeros((len(times), sim.N, 1))
+    megno = np.zeros((len(times)))
 
     t_real = np.zeros(len(times))
 
@@ -66,14 +67,13 @@ def trajectory(sim, system, n_orbits=10, resolution_t=100, case: Case = Case()) 
             e[k, j, 0] = sim.particles[j].e
             a[k, j, 0] = sim.particles[j].a
 
+        if case.megno:
+            megno[k] = sim.megno()
+
     if case.megno:
-        megno = sim.megno()
         return Trajectory(t=t_real, pos=pos, v=v, e=e, a=a, megno=megno)
     else:
         return Trajectory(t=t_real, pos=pos, v=v, e=e, a=a)
 
-def t(system, position, case: Case = Case()):
-    return position.t
 
-def pos(system, position, case: Case = Case()):
-    return position.pos
+

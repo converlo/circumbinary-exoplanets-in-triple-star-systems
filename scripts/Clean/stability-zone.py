@@ -102,7 +102,7 @@ if sz is not None:
         ax_s.axvspan(0, sz[1] + 2, 0.84, 0.94, color="green", alpha=0.20, zorder=0)
 
 # Lignes verticales
-HW_in, HW_out = system.holman_wiegert()
+HW_in, HW_out = system.Holman_Wiegert()
 if case.binary:
     ax_s.axvline(HW_in, 0.84, 0.94, color="green", linestyle="--")
 if case.companion:

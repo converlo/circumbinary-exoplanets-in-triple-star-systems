@@ -58,3 +58,19 @@ def Delta_e_p(system, trajectory, case: Case = Case()):
         e_p = trajectory.e[:, 1, 0]
     Delta_e_p = np.max(e_p) - np.min(e_p)
     return Delta_e_p
+
+def t(system, trajectory, case: Case = Case()):
+    return trajectory.t
+
+def pos(system, trajectory, case: Case = Case()):
+    return trajectory.pos
+
+def megno(system, trajectory, case: Case = Case()):
+    if not case.megno:
+        raise ValueError("MEGNO requires Case(megno=True).")
+    return trajectory.megno
+
+def final_megno(system, trajectory, case: Case = Case()):
+    if not case.megno:
+        raise ValueError("MEGNO requires Case(megno=True).")
+    return trajectory.megno[-1]
