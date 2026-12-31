@@ -23,3 +23,5 @@ from .dynamics.stability import (is_stable, e_p, a_p, Delta_a_p, Delta_e_p, t, p
 from .radiation.equi_temperature import (temperature, std_temperature, mean_temperature, ahz, phz, min_temperature, max_temperature)
 
 from .system import (get)
+
+from .plot import (sci)

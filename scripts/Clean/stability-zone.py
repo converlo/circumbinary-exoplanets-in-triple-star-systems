@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from functools import partial
 
+# ============================================================
 system = ct.get("WDS08403+1921", m_p=1e-6)
 
 a_AB = system.binary.orbit.a
@@ -92,7 +93,7 @@ ax_legend.axis("off")
 
 ax_info.text(
     0, 0, f"{system.name} system\n"
-    r"Earth-like planet  $m_p=10^{-6}\,\mathrm{M}_\odot$  ;  Bond albedo $A=0.3$",
+    rf"Earth-like planet  $m_p={ct.sci(system.planet.m_p)}\,\mathrm{{M}}_\odot$  ;  Bond albedo $A=0.3$",
     transform=ax_info.transAxes, ha="left", va="bottom", fontsize=10,
 )
 

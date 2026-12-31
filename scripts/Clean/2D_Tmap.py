@@ -7,24 +7,24 @@ from datetime import datetime
 from pathlib import Path
 
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
+import matplotlib.patheffects as pe
 
 # ============================================================
 m_p = 1e-6
 
-N_orbits = 1000          # périodes planétaires intégrées, converge après 1000 périodes pour la température moyenne et les variations moyennes sur l'orbite planétaire
-resolution_t = 5000     # instantanés par intégration, facteur 5 suffisant pour échantillonner la température et les variations moyennes sur l'orbite planétaire
-N_real = 30            # réalisations de phases par a_p
+t_max = 5000
+resolution_t = 20000     # instantanés par intégration, facteur 5 suffisant pour échantillonner la température et les variations moyennes sur l'orbite planétaire
+N_real = 5            # réalisations de phases par a_p
 seed = 2
 integrator = "whfast"
 
-N = 30
+N = 50
 a_min, a_max = 1.40, 6.52                     # from stability simulation
 albedo_min, albedo_max = 0.1, 0.7    # Bond albedo from highly absorbing ocean planet (0.1) to highly reflective icy/cloudy planet (0.7)
 
 T_freeze, T_boil = 273.15, 373.15
 
-save = 1
+save = 0
 
 system = ct.get("WDS08403+1921", m_p=m_p)
 case = ct.Case()
@@ -36,13 +36,11 @@ a_MER = 2.4
 def simulate(system, rng):
     system = ct.random_phases(system, rng)
     sim = ct.sim_parameters(ct.build_system(system, case=case), integrator=integrator)
-
-    # WHFast : dt = fraction entière de l'intervalle de sortie, sans dépasser le dt par défaut
-    dt_max = sim.dt
-    dt_out = N_orbits * system.period("planet") / (resolution_t - 1)
+    dt_max = sim.dt                          # P_short / n_dt, fixé par sim_parameters
+    dt_out = t_max / (resolution_t - 1)      # intervalle entre deux sorties
     sim.dt = dt_out / np.ceil(dt_out / dt_max)
-
-    return ct.trajectory(sim=sim, system=system, n_orbits=N_orbits,
+    n_orbits = t_max / system.period("planet")
+    return ct.trajectory(sim=sim, system=system, n_orbits=n_orbits,
                          resolution_t=resolution_t, case=case)
 
 observables = {
@@ -95,29 +93,36 @@ maps = [
 
 handles = [
     #Line2D([], [], color="deepskyblue", lw=1, linestyle="dashed", label="PHZ"),
-    Line2D([], [], color="red", lw=1, linestyle="dashed", label="Predicted MER (Gianuzzi et al. 2026)"),
-    Line2D([], [], color="deepskyblue", lw=1, linestyle="dashed", label="MER"),
-    Patch(color="deepskyblue", alpha=0.2, label="PHZ")
+    Line2D([], [], color="red", lw=1, linestyle="dashed", label="Predicted MER (Gianuzzi et al. 2026)\n" rf"$a_{{\mathrm{{ME, Gianuzzi}}}} = {a_MER_Gianuzzi:.2f}\,\mathrm{{AU}}$"),
+    Line2D([], [], color="deepskyblue", lw=1, linestyle="dashed", label="MER" "\n" rf"$a_{{\mathrm{{ME}}}} = 2.40\,\mathrm{{AU}}$"),
+    Line2D([], [], color="black", lw=1, label=""),
+    Line2D([], [], color="white", lw=1, label="PHZ", path_effects=[pe.withStroke(linewidth=2, foreground="black")]),
 ]
 
-for ax, (data, cmap, title, label) in zip(axes1, maps):
+phz_colors = ["black", "white"]
+
+for ax, (data, cmap, title, label), phz_color in zip(axes1, maps, phz_colors):
     mesh = ax.pcolormesh(axis_a.values, albedo_values, data, shading="auto", cmap=cmap)
     fig1.colorbar(mesh, ax=ax, label=label)
 
+    for grid, level, text in [(T_min_grid, T_freeze, r"$T_{min}$ = 0 °C"),
+                              (T_max_grid, T_boil, r"$T_{max}$ = 100 °C")]:
+        cs = ax.contour(axis_a.values, albedo_values, grid, levels=[level],
+                        colors=[phz_color], linewidths=1)
+        ax.clabel(cs, fmt={level: text}, fontsize=8, inline_spacing=50)
     
-    ax.contourf(axis_a.values, albedo_values, mask_PHZ.astype(float),
-            levels=[0.5, 1.5], colors=["deepskyblue"], alpha=0.2)
     #ax.contour(axis_a.values, albedo_values, mask_PHZ, levels=[0.5], colors="deepskyblue", linewidths=1, linestyles="dashed")
     ax.vlines(a_MER_Gianuzzi, ymin=0.1, ymax=0.7, color="red", linewidths=1, linestyles="--", label="MER_Gianuzzi")
     ax.vlines(a_MER, ymin=0.1, ymax=0.7, color="deepskyblue", linewidths=1, linestyles="--", label="MER")
-
-    
 
     ax.set_title(title)
     ax.set_xlabel(r"$a_p$ (au)")
     ax.set_ylabel("Bond albedo $A$")
     ax.set_box_aspect(1)
-    ax.legend(handles=handles, loc="upper right")
+
+fig1.subplots_adjust(bottom=0.30)
+fig1.legend(handles=handles, loc="lower center",
+            bbox_to_anchor=(0.41, 0.02), ncol=2, frameon=False)
 
 # ============================================================
 info = "\n".join([
@@ -131,7 +136,6 @@ info = "\n".join([
     rf"$m_p$ = {system.planet.m_p:.6e} M_sun",
 ])
 
-
 fig1.subplots_adjust(right=0.7)
 fig1.text(0.80, 0.5, info, va="center", ha="left", fontsize=10)
 
@@ -140,7 +144,7 @@ fig1.subplots_adjust(top=0.82)
 fig1.text(
     0.125, 0.98,
     f"{system.name} system\n"
-    rf"$m_p={system.planet.m_p:.1e}\,\mathrm{{M}}_\odot$  ;  "
+    rf"$m_p={ct.sci(system.planet.m_p)}\,\mathrm{{M}}_\odot$  ;  "
     rf"$a_p = {a_min}$–${a_max}\,\mathrm{{AU}}$  ;  "
     rf"$A = {albedo_min}$–${albedo_max}$",
     ha="left", va="top", fontsize=10,

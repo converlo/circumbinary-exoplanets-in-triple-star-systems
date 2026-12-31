@@ -118,7 +118,7 @@ common_parameters = [
     f"MEGNO: {case.megno}",
 ]
 
-planet_line = rf"Earth-like planet  $m_p=10^{{-6}}\,\mathrm{{M}}_\odot$"
+planet_line = rf"Earth-like planet  $m_p={ct.sci(system.planet.m_p)}\,\mathrm{{M}}_\odot$"
 
 
 # --- Figure 1 : Delta a_p et Delta e_p en fonction de a_p ----

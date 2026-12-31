@@ -51,7 +51,7 @@ ax_info.axis("off")
 info = (
     rf"{system.name} system"   
     "\n"
-    rf"Earth-like planet  $m_p=10^{{-6}}\,\mathrm{{M}}_\odot$"
+    rf"Earth-like planet  $m_p={ct.sci(system.planet.m_p)}\,\mathrm{{M}}_\odot$"
     r"  ;  Bond albedo $A=0.3$"
 )
 

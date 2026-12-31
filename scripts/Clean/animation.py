@@ -91,7 +91,7 @@ for key in ("info", "legend", "param"):
 
 axes["info"].text(
     0, 0.2, f"{system.name} system\n"
-    rf"Earth-like planet  $m_p=10^{{-6}}\,\mathrm{{M}}_\odot$  ;  $a_p = {a_p:.2f}\,\mathrm{{AU}}$  ;  $P_p = {P_p:.2f}\,\mathrm{{yr}}$  ;  $A=0.3$",
+    rf"Earth-like planet  $m_p={ct.sci(system.planet.m_p)}\,\mathrm{{M}}_\odot$  ;  $a_p = {a_p:.2f}\,\mathrm{{AU}}$  ;  $P_p = {P_p:.2f}\,\mathrm{{yr}}$  ;  $A=0.3$",
     ha="left", va="bottom", fontsize=10,
 )
 

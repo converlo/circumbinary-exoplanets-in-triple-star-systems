@@ -30,7 +30,6 @@ a_p_min, a_p_max, N_a_p = max(r_max_A + a_S_A, r_max_B + a_S_B), r_min_C - a_S_C
 
 t_max = 1e5
 resolution_t = 10000
-points_per_orbit = 50
 integrator = "IAS15"
 
 save = 0
@@ -46,7 +45,7 @@ def simulate(system, rng):
     return ct.trajectory(sim=sim, system=system, n_orbits=n_orbits,
                          resolution_t=resolution_t, case=case)
 
-"""
+
 axis = ct.SweepAxis.lin("planet.orbit.a", a_p_min, a_p_max, N_a_p)
 grid = np.array(axis.values)
 step = grid[1] - grid[0]
@@ -59,7 +58,7 @@ results_megno = ct.sweep(
     n_realizations=N_random_realization, seed=random_seed,
 )
 final_megno_mean = np.mean(results_megno.array("final MEGNO"), axis=1)
-"""
+
 results_megno_t = ct.sweep(
     system, ct.SweepAxis.explicit("planet.orbit.a", [a_p]), simulate=simulate,
     observables={
@@ -73,20 +72,11 @@ t = results_megno_t.array("t")[0, 0]
 megno = results_megno_t.array("MEGNO")[0, 0]
 
 # ============================================================
-def sci(x):
-    """Format LaTeX : 10^k, ou m × 10^k (à utiliser entre des $)."""
-    m, k = f"{x:e}".split("e")
-    m, k = float(m), int(k)
-    if m == 1:
-        return rf"10^{{{k}}}"
-    return rf"{m:g}\times 10^{{{k}}}"
-
-# ============================================================
 header = (f"{system.name} system\n"
-          r"Earth-like planet  $m_p=10^{-6}\,\mathrm{M}_\odot$")
+          rf"Earth-like planet  $m_p={ct.sci(system.planet.m_p)}\,\mathrm{{M}}_\odot$")
 
 parameters = [
-    rf"$t_{{\mathrm{{max}}}}$ = {sci(t_max)} yr",
+    rf"$t_{{\mathrm{{max}}}}$ = {ct.sci(t_max)} yr",
     rf"$N_t$ = {int(resolution_t)}",
     rf"integrator = {integrator}",
     rf"random phase seed = {random_seed}",
@@ -117,7 +107,7 @@ def param_panel(ax, lines):
     ax.text(0, -0.15, "\n".join(lines), transform=ax.transAxes,
             ha="left", va="bottom", fontsize=10)
 
-"""
+
 # --- Figure 1 : MEGNO final en fonction de a_p ---------------
 fig_a, axd = make_figure(header)
 ax = axd["main"]
@@ -153,7 +143,7 @@ for name, (x, color) in stars.items():
 
 ax.set_xlim(-1, a_C * (1 + e_C) + 2)
 ax.set_xlabel(r"$a_p$ (AU)")
-ax.set_ylabel(rf"$\langle Y \rangle (t = {sci(t_max)}$ yr)")
+ax.set_ylabel(rf"$\langle Y \rangle (t = {ct.sci(t_max)}$ yr)")
 
 star_labels = {
     "A": rf"$m_A={system.binary.m_A}\,\mathrm{{M}}_\odot$",
@@ -188,7 +178,7 @@ param_panel(axd["param"], [
     rf"$N_{{\mathrm{{realizations}}}}$ = {N_random_realization}",
     *parameters,
 ])
-"""
+
 # --- Figure 2 : MEGNO en fonction du temps -------------------
 fig_t, axd = make_figure(header + rf"  ;  $a_p={a_p:.2f}$ AU")
 ax = axd["main"]
